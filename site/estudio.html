@@ -48,18 +48,31 @@ if(d?.n)document.documentElement.dataset.n='';
 if(!d||!Array.isArray(d.c)||!d.c.length){$('tudo').hidden=$('fim').hidden=true;$('tit').textContent='Abra esta página pelo botão "Criar capa e imagens", dentro de um roteiro no Next News.'}else{
 const pe=d.f!=='16:9',W=pe?1080:1920,H=pe?1920:1080,COR={corinthians:['#0b0b0b','#ffffff'],anime:['#7c1040','#ffb3cd'],games:['#16237d','#63e6a1'],youtubers:['#3b1673','#ffd23f']}[d.a]||['#0b0d14','#8cc5f7'];
 $('tit').textContent=d.t;$('capa').value=String(d.k||d.t).slice(0,60);
-const escolha=[],corte={},mao=new Set;let achadas=[];// escolha[i] é a foto da imagem i; mao guarda as que a pessoa trocou
+const escolha=[],corte={},mao=new Set;let achadas=[];// escolha[i] = {partes:[{nome,foto}]} ou {fonte:nome do site}; mao guarda as que a pessoa trocou
 // cortes: centro x, centro y e aproximação; a mesma foto rende cenas diferentes
 const CORTES=[[.5,.4,1],[.43,.36,1.25],[.57,.36,1.25],[.5,.32,1.6],[.5,.55,1.15]];
-const cenas=[{capa:true},...d.c.map(c=>({t:String(c.t||''),q:String(c.q||'').trim()}))];
+const cenas=[{capa:true},...d.c.map(c=>({t:String(c.t||''),q:[c.q].flat().map(x=>String(x||'').trim()).filter(Boolean),v:String(c.v||'')}))];
 // quantas vezes a mesma foto já apareceu antes: muda o corte para não repetir a imagem
-const repete=i=>escolha.slice(0,i).filter(f=>f&&f.id===escolha[i].id).length;
+const repete=i=>escolha.slice(0,i).filter(e=>e?.partes?.some(p=>p.foto&&p.foto.id===escolha[i].partes[0].foto?.id)).length;
 function linhas(g,t,max){const o=[];let l='';for(const w of t.split(/\s+/)){const n=l?l+' '+w:w;if(g.measureText(n).width>max&&l){o.push(l);l=w}else l=n}if(l)o.push(l);return o}
 function fundo(g){g.fillStyle=COR[0];g.fillRect(0,0,W,H);g.save();g.globalAlpha=.1;g.fillStyle=COR[1];for(let i=-2;i<9;i++){g.beginPath();const x=i*W/5;g.moveTo(x,H);g.lineTo(x+W/11,H);g.lineTo(x+W/11+H*.35,0);g.lineTo(x+H*.35,0);g.fill()}g.restore()}
+function nomeGrande(g,t,w,h,alt){let s=w*.17,l;for(;;s*=.94){g.font=`900 ${s}px Archivo,Arial`;l=linhas(g,t.toUpperCase(),w*.84);if(l.every(x=>g.measureText(x).width<=w*.84)&&l.length*s<h*.6||s<24)break}
+ g.textBaseline='top';g.textAlign='center';g.fillStyle=COR[1];l.forEach((x,j)=>g.fillText(x,w/2,h*alt-l.length*s*.53+j*s*1.06));g.textAlign='left'}
+// cartão para a cena que fala de um site: só o nome escrito, sem imitar o logotipo
+function cartaoFonte(g,nome,t){const m=W*.08,w=W-2*m,h=H*(pe?.44:.64),y=(H-h)/2;g.fillStyle='#f7f5ef';g.fillRect(m,y,w,h);g.fillStyle=COR[1]==='#ffffff'?'#0878a4':COR[1];g.fillRect(m,y,w,H*.012);
+ const p=w*.08;g.textBaseline='top';g.fillStyle='#5a606c';g.font=`700 ${W*(pe?.036:.022)}px Archivo,Arial`;g.fillText('SEGUNDO O SITE',m+p,y+h*.1);
+ let s=W*(pe?.105:.07),l;const cabe=(peso,z,max)=>{for(;;s*=.94){g.font=`${peso} ${s}px Archivo,Arial`;l=linhas(g,z,w-2*p);if(l.length<=max&&l.every(x=>g.measureText(x).width<=w-2*p)||s<24)break}};
+ g.fillStyle='#0b0d14';cabe(900,nome,2);let k=y+h*.1+W*(pe?.06:.036);for(const x of l){g.fillText(x,m+p,k);k+=s*1.06}k+=h*.06;s=W*(pe?.065:.04);g.fillStyle='#2b2f38';cabe(600,t,3);for(const x of l){g.fillText(x,m+p,k);k+=s*1.16}}
 function pinta(cv,i){
  const g=cv.getContext('2d'),c=cenas[i];cv.width=W;cv.height=H;fundo(g);
- const f=escolha[i]||null;
- if(f){const [cx,cy,z]=CORTES[(repete(i)+(corte[i]||0))%CORTES.length],e=Math.max(W/f.w,H/f.h)*z,sw=W/e,sh=H/e,x=Math.min(Math.max(f.w*cx-sw/2,0),f.w-sw),y=Math.min(Math.max(f.h*cy-sh/2,0),f.h-sh);g.imageSmoothingQuality='high';g.drawImage(f.img,x,y,sw,sh,0,0,W,H)}
+ const e=escolha[i],ps=e?.partes||[],n=ps.length,f=ps.some(p=>p.foto);
+ if(e?.fonte)return cartaoFonte(g,e.fonte,c.t);
+ // uma pessoa ocupa tudo; duas ou três dividem a imagem
+ const q=pe&&c.capa&&n>1?ps.map((_,k)=>[k/n,0,1/n,.6]):pe?(n===3?[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,1,.5]]:n===2?[[0,0,1,.5],[0,.5,1,.5]]:[[0,0,1,1]]):ps.map((_,k)=>[k/n,0,1/n,1]),k=n?repete(i)+(corte[i]||0):0;
+ ps.forEach((p,j)=>{const [x,y,w,h]=q[j].map((v,z)=>v*(z%2?H:W));g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+  if(p.foto){const f=p.foto,[cx,cy,z]=CORTES[k%CORTES.length],e=Math.max(w/f.w,h/f.h)*z,sw=w/e,sh=h/e;g.imageSmoothingQuality='high';g.drawImage(f.img,Math.min(Math.max(f.w*cx-sw/2,0),f.w-sw),Math.min(Math.max(f.h*(f.h>f.w?cy-.08:cy)-sh/2,0),f.h-sh),sw,sh,x,y,w,h)}
+  else{g.translate(x,y);nomeGrande(g,p.nome,w,h,n>1?.5:.42)}g.restore()});
+ if(n>1){g.fillStyle=COR[1];const d=W*.008;for(const [x,y] of q){if(x)g.fillRect(x*W-d/2,y*H,d,(q.find(z=>z[0]===x&&z[1]===y)[3])*H);if(y&&!x)g.fillRect(0,y*H-d/2,W,d)}}
  const t=c.capa?$('capa').value.trim().toUpperCase():$('txt').checked||!f?c.t:'';if(!t)return;
  const m=W*.07,max=W-2*m-(pe?W*.06:0);let s=c.capa?W*(pe?.15:.1):W*(pe?.085:.055),l;
  for(;;s*=.94){g.font=`900 ${s}px Archivo,Arial`;g.fontStretch='condensed';l=linhas(g,t,max);if((l.length<=(c.capa?4:3)&&l.every(x=>g.measureText(x).width<=max))||s<30)break}
@@ -71,47 +84,62 @@ let prontas=[],vez=0;
 const montaArquivos=()=>{const v=++vez;prontas=[];$('bx').disabled=$('sh').disabled=true;clearTimeout(montaArquivos.t);montaArquivos.t=setTimeout(async()=>{const o=[];
  for(const [i,c] of [...document.querySelectorAll('#ims canvas')].entries()){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(v!==vez)return;if(b)o.push(new File([b],i?`cena-${String(i).padStart(2,'0')}.jpg`:'00-capa.jpg',{type:'image/jpeg'}))}
  prontas=o;$('bx').disabled=$('sh').disabled=false;$('bx').textContent=`Baixar ${o.length} imagens`;try{$('sh').hidden=!navigator.canShare?.({files:o})}catch{}},250)};
-function desenhar(){document.querySelectorAll('#ims figure').forEach((f,i)=>{pinta(f.querySelector('canvas'),i);const e=escolha[i],a=e&&assuntos.get(e.de);f.querySelector('.oc').hidden=!e;f.querySelector('.of').hidden=!(a?.fotos.length>1);f.querySelector('figcaption').textContent=(i?`Cena ${i}`:'Capa')+(e?.de?' · '+e.de:'')});
- const cr=[...new Set(escolha.filter(f=>f?.cred).map(f=>f.cred))];$('cs').hidden=!cr.length;$('cr').textContent='Fotos (cortadas e com texto):\n'+cr.join('\n');montaArquivos()}
-$('ims').append(...cenas.map((c,i)=>{const f=el('figure'),b=el('button','Outro corte'),o=el('button','Outra foto'),e=el('button','Escolher'),w=el('div');w.className='row';b.className='oc';o.className='of';o.onclick=()=>outra(i,o);e.onclick=()=>{$('tr').open=true;$('alvo').value=i;if(escolha[i]?.de||c.q)buscar(escolha[i]?.de||c.q);$('tr').scrollIntoView({behavior:'smooth'})};w.append(o,b,e);b.onclick=()=>{corte[i]=(corte[i]||0)+1;pinta(f.querySelector('canvas'),i);montaArquivos()};f.append(el('figcaption',c.capa?'Capa':`Cena ${i}`),el('canvas'),w);return f}));
+function desenhar(){document.querySelectorAll('#ims figure').forEach((f,i)=>{pinta(f.querySelector('canvas'),i);const e=escolha[i],ps=e?.partes||[];f.querySelector('.oc').hidden=!ps.some(p=>p.foto);f.querySelector('.of').hidden=!ps.some(p=>assuntos.get(p.nome)?.fotos.length>1);f.querySelector('figcaption').textContent=(i?`Cena ${i}`:'Capa')+(e?.fonte||ps.some(p=>p.nome)?' · '+(e.fonte||ps.map(p=>p.nome+(p.foto?'':' (sem foto livre)')).join(', ')):'')});
+ const cr=[...new Set(escolha.flatMap(e=>e?.partes||[]).map(p=>p.foto).filter(f=>f?.cred).map(f=>f.cred))];$('cs').hidden=!cr.length;$('cr').textContent='Fotos (cortadas e com texto):\n'+cr.join('\n');montaArquivos()}
+$('ims').append(...cenas.map((c,i)=>{const f=el('figure'),b=el('button','Outro corte'),o=el('button','Outra foto'),e=el('button','Escolher'),w=el('div');w.className='row';b.className='oc';o.className='of';o.onclick=()=>outra(i,o);e.onclick=()=>{$('tr').open=true;$('alvo').value=i;const n=escolha[i]?.partes?.[0]?.nome||c.q?.[0];if(n)buscar(n);$('tr').scrollIntoView({behavior:'smooth'})};w.append(o,b,e);b.onclick=()=>{corte[i]=(corte[i]||0)+1;pinta(f.querySelector('canvas'),i);montaArquivos()};f.append(el('figcaption',c.capa?'Capa':`Cena ${i}`),el('canvas'),w);return f}));
 const abre=(src,livre)=>new Promise((ok,no)=>{const i=new Image;if(livre)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=src});
 // carrega cada foto uma vez só
-const usadas=new Map,pega=async(a,de)=>{if(!usadas.has(a.id)){const i=await abre(a.grande,!a.local);usadas.set(a.id,{id:a.id,img:i,w:i.naturalWidth,h:i.naturalHeight,cred:a.cred})}return{...usadas.get(a.id),de}};
+const usadas=new Map,pega=async a=>{if(!usadas.has(a.id)){const i=await abre(a.grande,!a.local).catch(e=>{if(a.alt)return abre(a.alt,true);throw e});usadas.set(a.id,{id:a.id,img:i,w:i.naturalWidth,h:i.naturalHeight,cred:a.cred})}return usadas.get(a.id)};
 const alvos=()=>$('alvo').value===''?cenas.map((_,i)=>i):[+$('alvo').value];
-const lista=()=>{const em=alvos();$('res').replaceChildren(...achadas.map(a=>{const b=el('button'),i=el('img');i.src=a.mini;i.alt=a.nome;i.loading='lazy';b.title=a.nome;b.append(i);b.setAttribute('aria-pressed',em.some(k=>escolha[k]?.id===a.id));b.onclick=()=>escolhe(a);return b}))};
-async function escolhe(a){$('msg').textContent='Carregando a foto…';try{const f=await pega(a,a.de);for(const i of alvos()){escolha[i]=f;mao.add(i)}$('msg').textContent=$('alvo').value===''?'Foto colocada na capa e em todas as cenas.':`Foto colocada ${$('alvo').value==='0'?'na capa':'na cena '+$('alvo').value}.`}catch{$('msg').textContent='Não consegui abrir essa foto. Tente outra.'}lista();desenhar()}
-async function outra(i,b){const a=assuntos.get(escolha[i].de);b.disabled=true;let k=a.fotos.findIndex(x=>x.id===escolha[i].id);for(let t=1;t<a.fotos.length;t++)try{escolha[i]=await pega(a.fotos[(k+t)%a.fotos.length],escolha[i].de);mao.add(i);break}catch{}b.disabled=false;desenhar()}
+const lista=()=>{const em=alvos();$('res').replaceChildren(...achadas.map(a=>{const b=el('button'),i=el('img');i.src=a.mini;i.alt=a.nome;i.loading='lazy';b.title=a.nome;b.append(i);b.setAttribute('aria-pressed',em.some(k=>escolha[k]?.partes?.some(p=>p.foto?.id===a.id)));b.onclick=()=>escolhe(a);return b}))};
+async function escolhe(a){$('msg').textContent='Carregando a foto…';try{const f=await pega(a);for(const i of alvos()){escolha[i]={partes:[{nome:a.de||'',foto:f}]};mao.add(i)}$('msg').textContent=$('alvo').value===''?'Foto colocada na capa e em todas as cenas.':`Foto colocada ${$('alvo').value==='0'?'na capa':'na cena '+$('alvo').value}.`}catch{$('msg').textContent='Não consegui abrir essa foto. Tente outra.'}lista();desenhar()}
+async function outra(i,b){b.disabled=true;mao.add(i);escolha[i]={partes:await Promise.all(escolha[i].partes.map(async p=>{const l=assuntos.get(p.nome)?.fotos||[],k=l.findIndex(x=>x.id===p.foto?.id);for(let t=1;t<l.length;t++)try{return{...p,foto:await pega(l[(k+t)%l.length])}}catch{}return p}))};b.disabled=false;desenhar()}
 const puro=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.replace(/\s+/g,' ').trim();
-const wiki=async(site,q)=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(`https://${site}/w/api.php?`+new URLSearchParams({action:'query',format:'json',origin:'*',...q}),{signal:c.signal});if(!r.ok)throw 0;return Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0))}finally{clearTimeout(t)}};
-const commons=async(q,de)=>(await wiki('commons.wikimedia.org',{...q,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:1920,iiextmetadatafilter:'Artist|LicenseShortName'})).map(p=>{const i=p.imageinfo?.[0];if(!i||i.width<1000||i.mime!=='image/jpeg'||!/^https:\/\/upload\.wikimedia\.org\//.test(i.thumburl||''))return null;const nome=p.title.replace(/^[^:]+:/,'').replace(/\.\w+$/,''),lic=puro(i.extmetadata?.LicenseShortName?.value);if(!lic)return null;
+const api=async(url,q)=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url+'?'+new URLSearchParams(q),{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+const wd=q=>api('https://www.wikidata.org/w/api.php',{format:'json',origin:'*',...q});
+const wiki=async(site,q)=>Object.values((await api(`https://${site}/w/api.php`,{action:'query',format:'json',origin:'*',...q})).query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+const commons=async(q,de)=>(await wiki('commons.wikimedia.org',{...q,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:1920,iiextmetadatafilter:'Artist|LicenseShortName'})).map(p=>{const i=p.imageinfo?.[0];if(!i||i.width<700||i.mime!=='image/jpeg'||!/^https:\/\/upload\.wikimedia\.org\//.test(i.thumburl||''))return null;const nome=p.title.replace(/^[^:]+:/,'').replace(/\.\w+$/,''),lic=puro(i.extmetadata?.LicenseShortName?.value);if(!lic)return null;
  return{id:p.pageid,nome,de,grande:i.thumburl,mini:i.thumburl.replace(/\/1920px-/,'/330px-'),cred:`${nome}, por ${puro(i.extmetadata?.Artist?.value)||'autor na página'}, ${lic}, via Wikimedia Commons: https://commons.wikimedia.org/?curid=${p.pageid}`}}).filter(Boolean);
 const porTexto=(q,de)=>commons({generator:'search',gsrnamespace:6,gsrlimit:40,gsrsearch:q+' filemime:image/jpeg'},de);
 const semAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),palavras=t=>semAc(t).split(/[^a-z0-9]+/).filter(w=>w.length>2);
-// acha a pessoa ou o lugar na Wikipédia e pega só as fotos em que o Commons diz que aquilo aparece
-const assuntos=new Map;
-async function assunto(nome){const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}};let pag=null;
- if(!alvo.length)return[];
- for(const q of [...(d.a==='corinthians'?[nome+' futebol']:[]),nome]){const l=await wiki('pt.wikipedia.org',{generator:'search',gsrsearch:q,gsrlimit:5,prop:'pageprops|pageimages',piprop:'name',pilimit:5,ppprop:'wikibase_item|disambiguation'}).catch(()=>[]);
-  // o título precisa ter todas as palavras do nome, para não trocar uma pessoa por outra
-  pag=l.find(p=>p.pageprops?.wikibase_item&&!('disambiguation' in p.pageprops)&&alvo.every(w=>palavras(p.title).includes(w)));if(pag)break}
- if(pag){const [capa,tem]=await Promise.all([pag.pageimage?commons({titles:'File:'+pag.pageimage},nome).catch(()=>[]):[],porTexto('haswbstatement:P180='+pag.pageprops.wikibase_item,nome).catch(()=>[])]);poe(capa);poe(tem)}
- if(junta.length<3)poe((await porTexto(`"${nome}"`,nome).catch(()=>[])).filter(a=>alvo.every(w=>palavras(a.nome).includes(w))));
- return junta.slice(0,30)}
+// quem é: procura no cadastro do Wikidata, que cobre jogador sem página em português
+const assuntos=new Map,COISA=/corinthians|arena|estadio|copa|campeonato|supercopa|liga|torneio|brasileir|paulistao|libertadores|sul-americana|selecao|clube|futebol|parque|centro|rei$|^ct /;
+let clube=null;const doClube=()=>clube??=wd({action:'wbsearchentities',search:'Sport Club Corinthians Paulista',language:'pt',type:'item',limit:1}).then(j=>j.search?.[0]?.id||'').catch(()=>'');
+const valores=(e,p)=>(e?.claims?.[p]||[]).map(c=>c.mainsnak?.datavalue?.value).filter(Boolean);
+async function quem(nome){const alvo=palavras(nome),timao=d.a==='corinthians';let ids=[],certos=[];
+ if(timao&&!COISA.test(semAc(nome))){const q=await doClube();if(q)certos=((await wd({action:'query',list:'search',srnamespace:0,srlimit:5,srsearch:`${nome} haswbstatement:P31=Q5 haswbstatement:P54=${q}`}).catch(()=>({}))).query?.search||[]).map(x=>x.title)}
+ ids=certos.length?certos:((await wd({action:'wbsearchentities',search:nome,language:'pt',uselang:'pt',type:'item',limit:7}).catch(()=>({}))).search||[]).map(x=>x.id);ids=ids.filter(x=>/^Q\d+$/.test(x));if(!ids.length)return null;
+ const es=(await wd({action:'wbgetentities',ids:ids.join('|'),props:'claims|labels|aliases',languages:'pt|pt-br|en|es'})).entities||{};
+ const bom=ids.map(x=>es[x]).filter(e=>{const n=[...Object.values(e?.labels||{}),...Object.values(e?.aliases||{}).flat()].map(x=>palavras(x.value));if(!n.some(t=>alvo.every(w=>t.includes(w))))return false;
+  const gente=valores(e,'P31').some(v=>v.id==='Q5');if(certos.length||!gente)return certos.length?gente:!valores(e,'P31').some(v=>['Q4167410','Q101352','Q202444'].includes(v.id));
+  // homônimos: no Corinthians precisa ser jogador ou técnico, e nome solto só vale com vínculo ao clube
+  return!timao||alvo.length>1&&(valores(e,'P106').some(v=>['Q937857','Q628099'].includes(v.id))||valores(e,'P54').length>0)});
+ // entre clube e pessoa, o nome pedido decide
+ const e=bom[0];return e?{id:e.id,pessoa:valores(e,'P31').some(v=>v.id==='Q5'),foto:valores(e,'P18')[0],cat:valores(e,'P373')[0]}:null}
+const openverse=async nome=>((await api('https://api.openverse.org/v1/images/',{q:`"${nome}"`,license_type:'commercial,modification',page_size:20})).results||[]).filter(x=>x.source!=='wikimedia'&&/^https:\/\//.test(x.url||'')&&(x.width||0)>=700).map(x=>({id:'o'+x.id,nome:String(x.title||''),de:nome,grande:x.url,alt:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:'',mini:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:x.url,cred:`${x.title}, por ${x.creator||'autor na página'}, CC ${String(x.license||'').toUpperCase()} ${x.license_version||''}: ${x.foreign_landing_url||''}`}));
+async function assunto(nome){const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}},nada=()=>[];if(!alvo.length)return{fotos:[]};
+ const e=await quem(nome).catch(()=>null),pessoa=e?e.pessoa:alvo.length>1&&alvo.length<4&&!COISA.test(semAc(nome));
+ if(e){const l=await Promise.all([e.foto?commons({titles:'File:'+e.foto},nome).catch(nada):[],porTexto('haswbstatement:P180='+e.id,nome).catch(nada),e.cat?porTexto(`incategory:"${e.cat}"`,nome).catch(nada):[]]);l.forEach(poe)}
+ // nome solto não basta para achar foto pelo título do arquivo: poderia ser outra pessoa
+ if(junta.length<3&&(alvo.length>1||!pessoa&&e)){const serve=a=>alvo.every(w=>palavras(a.nome).includes(w)),l=await Promise.all([porTexto(`"${nome}"`,nome).catch(nada),openverse(nome).catch(nada)]);l.forEach(x=>poe(x.filter(serve)))}
+ return{fotos:junta.slice(0,30),pessoa,id:e?.id}}
 async function automatico(){
- const nomes=[...new Set([...cenas.map(c=>c.q),...(Array.isArray(d.b)?d.b:[]).map(x=>String(x).trim())].filter(Boolean))].slice(0,8),reserva={corinthians:'Neo Química Arena',games:'Video game console',anime:'Akihabara',youtubers:'Podcast'}[d.a];
- let fila=[...nomes];const busca=async()=>{for(let n;n=fila.shift();)assuntos.set(n,{fotos:await assunto(n).catch(()=>[])})};await Promise.all([busca(),busca(),busca()]);
- let com=nomes.filter(n=>assuntos.get(n).fotos.length);const sem=nomes.filter(n=>!com.includes(n));
- if(!com.length&&reserva){assuntos.set(reserva,{fotos:await assunto(reserva).catch(()=>[])});if(assuntos.get(reserva).fotos.length)com=[reserva]}
- const ja=new Set;
- // capa e cena 1 falam do assunto principal; cada cena recebe uma foto ainda não usada
- for(let i=0;i<cenas.length&&com.length;i++){if(mao.has(i))continue;const q=i?cenas[i].q:cenas.slice(1).map(c=>c.q).find(n=>com.includes(n)),n=com.includes(q)?q:com[i%com.length],l=assuntos.get(n).fotos;
-  for(const a of [...l.filter(a=>!ja.has(a.id)),...l.filter(a=>ja.has(a.id))].slice(0,5))try{const f=await pega(a,n);if(mao.has(i))break;escolha[i]=f;ja.add(a.id);break}catch{}
-  $('auto').textContent=`Colocando as fotos… ${i+1} de ${cenas.length}`}
- $('auto').textContent=escolha.some(Boolean)?`Pronto: coloquei fotos de ${com.join(', ')}.${sem.length?` Não achei foto livre de ${sem.join(', ')}.`:''}`:'Não achei foto livre para este roteiro. Use as da galeria, em "Trocar fotos por conta própria".';
+ const nomes=[...new Set([...cenas.flatMap(c=>c.q||[]),...(Array.isArray(d.b)?d.b:[]).map(x=>String(x).trim())].filter(Boolean))].slice(0,14),reserva={corinthians:'Neo Química Arena',games:'Video game console',anime:'Akihabara',youtubers:'Podcast'}[d.a];
+ const fila=[...nomes],busca=async()=>{for(let n;n=fila.shift();)assuntos.set(n,await assunto(n).catch(()=>({fotos:[]})))};await Promise.all([busca(),busca(),busca()]);
+ const tem=n=>assuntos.get(n)?.fotos.length>0,ids=new Set,gente=nomes.filter(n=>{const a=assuntos.get(n);if(!a.pessoa||a.id&&ids.has(a.id))return false;ids.add(a.id);return true}),grupo=gente.filter(tem).slice(0,3),clubeNome=n=>/corinthians/i.test(n)&&!/arena/i.test(n);
+ let lugares=nomes.filter(n=>!assuntos.get(n).pessoa&&tem(n));if(!grupo.length&&!lugares.length&&reserva){assuntos.set(reserva,await assunto(reserva).catch(()=>({fotos:[]})));if(tem(reserva))lugares=[reserva]}
+ const ja=new Set,foto=async n=>{const l=assuntos.get(n)?.fotos||[];for(const a of [...l.filter(a=>!ja.has(a.id)),...l.filter(a=>ja.has(a.id))].slice(0,6))try{const f=await pega(a);ja.add(a.id);return f}catch{}return null};
+ const monta=async l=>({partes:await Promise.all(l.map(async nome=>({nome,foto:await foto(nome)})))});
+ for(let i=0;i<cenas.length;i++){$('auto').textContent=`Colocando as fotos… ${i+1} de ${cenas.length}`;if(mao.has(i))continue;const c=cenas[i],q=c.q||[],p=q.filter(n=>gente.includes(n)).slice(0,3),lugar=q.find(n=>lugares.includes(n)&&!clubeNome(n));let e=null;
+  // quem é citado aparece; sem foto livre, entra o nome escrito em vez da foto de outra pessoa
+  if(i&&p.length)e=await monta(p);else if(i&&c.v)e={fonte:c.v};else if(i&&lugar)e=await monta([lugar]);else if(grupo.length)e=await monta(grupo);else if(lugares.length)e=await monta([q.find(n=>lugares.includes(n))||lugares[i%lugares.length]]);
+  if(e&&!mao.has(i))escolha[i]=e}
+ const sem=gente.filter(n=>!tem(n)),com=[...new Set(escolha.flatMap(e=>e?.partes||[]).filter(p=>p.foto).map(p=>p.nome))];
+ $('auto').textContent=(com.length?`Pronto: coloquei fotos de ${com.join(', ')}.`:'Não achei foto livre para este roteiro.')+(sem.length?` Sem foto livre: ${sem.join(', ')}. Nessas cenas ficou o nome escrito. Toque em "Escolher" para pôr uma foto sua.`:'');
  desenhar()}
 async function buscar(q){q=q.trim();if(!q)return;$('q').value=q;$('msg').textContent='Buscando fotos…';
  try{const certo=assuntos.get(q)?.fotos||[];achadas=[...certo,...(await porTexto(q,q)).filter(a=>!certo.some(b=>b.id===a.id))];
-  if(!assuntos.has(q))assuntos.set(q,{fotos:achadas});
+  
   $('msg').textContent=achadas.length?`${achadas.length} fotos encontradas. Toque na que quer usar.`:'Nenhuma foto livre com esse nome. Tente outro nome ou use a galeria.'}catch{$('msg').textContent='A busca de fotos não respondeu. Tente de novo ou use a galeria.'}lista()}
 $('alvo').append(...[['','Capa e todas as cenas'],...cenas.map((c,i)=>[i,i?`Cena ${i}`:'Capa'])].map(([v,t])=>{const o=el('option',t);o.value=v;return o}));$('alvo').onchange=lista;
 if(d.a==='anime'||d.a==='games'){$('dica').hidden=false;$('dica').textContent=d.a==='anime'?'Imagem de personagem quase nunca tem licença livre. Para mostrar o anime, baixe o pôster ou a arte de divulgação do site oficial, confira as regras de uso e traga pela galeria.':'Imagem de jogo quase nunca tem licença livre. Para mostrar o jogo, baixe as imagens do kit de imprensa do site oficial, confira as regras de uso e traga pela galeria.'}
@@ -120,7 +148,7 @@ const sug=[...new Set([...(Array.isArray(d.b)?d.b:[]),...({corinthians:['Corinth
 $('sug').append(...sug.map(s=>{const b=el('button',s);b.onclick=()=>buscar(s);return b}));
 $('arq').onchange=async()=>{const l=[...$('arq').files];$('arq').value='';const n=[];for(const a of l)try{n.push(await pega({id:'g'+Math.random(),grande:URL.createObjectURL(a),local:true}))}catch{}
  // várias fotos para todas as cenas: distribui na ordem
- if(n.length)alvos().forEach((i,k)=>{escolha[i]=n[k%n.length];mao.add(i)});$('msg').textContent=n.length?`${n.length} da galeria. Use só fotos suas ou que você tem permissão para usar.`:'Não consegui abrir essas fotos.';lista();desenhar()};
+ if(n.length)alvos().forEach((i,k)=>{escolha[i]={partes:[{nome:'',foto:n[k%n.length]}]};mao.add(i)});$('msg').textContent=n.length?`${n.length} da galeria. Use só fotos suas ou que você tem permissão para usar.`:'Não consegui abrir essas fotos.';lista();desenhar()};
 $('capa').oninput=()=>{pinta(document.querySelector('#ims canvas'),0);montaArquivos()};$('txt').onchange=desenhar;
 $('bx').onclick=async()=>{for(const f of prontas){const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);await new Promise(r=>setTimeout(r,500))}$('bx').textContent='Imagens baixadas'};
 $('sh').onclick=()=>navigator.share({files:prontas}).catch(()=>{});
