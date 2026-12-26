@@ -103,8 +103,8 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 [data-tema=turquesa] dialog{background:#1f1f23}
 [data-tema=turquesa] :is(.lig input,dialog input[type=range]){accent-color:var(--ac)}
 /* tema azul: branco, dois tons de azul em degradê e preto */
-:root[data-tema=azul]{color-scheme:light;--bg:#fff;--ink:#0b0d14;--soft:#5a606c;--line:#e4e7ec;--chip:#f3f5f8;--red:#0878a4;--dst:#8fd0f3;--dstx:#0b0d14;--gr:linear-gradient(100deg,#7ad9e6,#a3d8f7 55%,#8cc5f7)}
-[data-tema=azul] header:not(:has(#arte:not([hidden]))){background:linear-gradient(#d3f4fd,#fff 260px);color:var(--ink)}
+:root[data-tema=azul]{color-scheme:light;--bg:#f7f5ef;--ink:#0b0d14;--soft:#5a606c;--line:#dedbd2;--chip:#eae7de;--red:#0878a4;--dst:#8fd0f3;--dstx:#0b0d14;--gr:linear-gradient(100deg,#7ad9e6,#a3d8f7 55%,#8cc5f7)}
+[data-tema=azul] header:not(:has(#arte:not([hidden]))){background:linear-gradient(#d3f0f8,var(--bg) 260px);color:var(--ink)}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) :is(h1,h2,h2 a,#lead p,#lead .m b,#areas button[aria-pressed=true],.sv){color:var(--ink)}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) :is(#when,#lead .m,#areas button[aria-pressed=false]){color:var(--soft)!important}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) :is(.top,#areas){text-shadow:none}
@@ -114,11 +114,11 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) #areas button[aria-pressed=true]{box-shadow:inset 0 -4px var(--ink)}
 [data-tema=azul] header:has(#arte:not([hidden])){--hd:#0b0d14}
 [data-tema=azul] :is(#game,summary){background:var(--gr)}[data-tema=azul] #game{color:var(--ink);border:0}
-[data-tema=azul] .b1{background:var(--ink);color:#fff}
+[data-tema=azul] .b1{background:var(--ink);color:#fbfaf6}
 [data-tema=azul] :is(.chips,.tms) button[aria-pressed=true]{background:var(--gr);color:var(--ink)}
-[data-tema=azul] #bar{background:#fff;border-top:1px solid var(--line)}[data-tema=azul] #bar button{color:#6b7280}
+[data-tema=azul] #bar{background:#fbfaf6;border-top:1px solid var(--line)}[data-tema=azul] #bar button{color:#646a75}
 [data-tema=azul] #bar button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 4px #6fcbe8}
-[data-tema=azul] #kd{--dst:#dfe4ea}[data-tema=azul] #kd summary{background:#e9edf2}
+[data-tema=azul] #kd{--dst:#d8d4c9}[data-tema=azul] #kd summary{background:#e4e0d6}
 [data-tema=azul] :is(.ph,button,.b1,details,dialog){border-radius:12px}[data-tema=azul] #bar button,[data-tema=azul] #areas button{border-radius:0}
 </style>
 </head><body>
@@ -159,7 +159,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 <dialog id="cfg" aria-labelledby="ct"><h2 id="ct">Configurações</h2>
  <label for="dias">Mostrar notícias dos últimos</label><select id="dias"></select>
  <p class="m" id="dn"></p><p class="m">Vale para as três abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
- <label for="tema">Cores do app</label><select id="tema"><option value="azul">Azul claro, branco e preto</option><option value="turquesa">Escuro com turquesa</option><option value="original">Originais: uma cor para cada aba</option></select>
+ <label for="tema">Cores do app</label><select id="tema"><option value="azul">Azul claro, off-white e preto</option><option value="turquesa">Escuro com turquesa</option><option value="original">Originais: uma cor para cada aba</option></select>
  <div class="row"><button class="b1" id="c-ok">Pronto</button></div></dialog>
 <dialog id="av" aria-labelledby="at"><h2 id="at">Notificações</h2><p id="ai"></p>
  <label class="lig"><span>Receber notificações</span><input type="checkbox" id="a-on"></label>
