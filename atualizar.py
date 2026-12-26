@@ -26,6 +26,12 @@ FEEDS = [
     ("esportes", "Trivela", "https://trivela.com.br/feed/", "", "Brasil"),
     ("esportes", "Jumper Brasil", "https://jumperbrasil.com.br/feed/", "", "Brasil"),
     ("esportes", "The Playoffs", "https://www.theplayoffs.news/feed/", "", "Brasil"),
+    ("esportes", "Gazeta Esportiva", "https://www.gazetaesportiva.com/mais-esportes/basquete/feed/", "", "Brasil"),
+    ("esportes", "CNN Brasil", "https://www.cnnbrasil.com.br/esportes/basquete/feed/", "", "Brasil"),
+    ("esportes", "Sky Sports", "https://www.skysports.com/rss/36244", "", "Reino Unido"),
+    ("esportes", "ESPN NBA", "https://www.espn.com/espn/rss/nba/news", "", "Estados Unidos"),
+    ("esportes", "ESPN NFL", "https://www.espn.com/espn/rss/nfl/news", "", "Estados Unidos"),
+    ("esportes", "Motorsport", "https://motorsport.uol.com.br/rss/all/news/", "", "Brasil"),
     ("esportes", "Web Vôlei", "https://webvolei.com.br/feed/", "", "Brasil"),
     ("esportes", "Olimpíada Todo Dia", "https://www.olimpiadatododia.com.br/feed/", "", "Brasil"),
     ("esportes", "Grande Prêmio", "https://www.grandepremio.com.br/feed/", "", "Brasil"),
@@ -224,9 +230,21 @@ def item(titulo, texto, url, fonte, quando, pais="Brasil", imagem="", area="cori
             "tema": next((t for t, p in AREAS[area][3] if re.search(p, base)), AREAS[area][2]), "peso": 2, "ia": False, "texto": texto[:2500]}
 
 
+def abrir_xml(bruto):
+    """Alguns sites publicam o feed com caracteres proibidos: limpa e tenta de novo antes de desistir."""
+    try:
+        return ET.fromstring(bruto)
+    except ET.ParseError:
+        t = bruto.decode("utf-8", "replace").lstrip("\ufeff \r\n\t")
+        t = re.sub(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]", "", t)
+        partes = re.split(r"(<!\[CDATA\[.*?\]\]>)", t, flags=re.S)
+        # fora do CDATA, "&" solto e nomes que só existem em HTML quebram o arquivo
+        return ET.fromstring("".join(x if x.startswith("<![CDATA[") else re.sub(r"&(?!amp;|lt;|gt;|quot;|apos;|#\d+;|#x[0-9a-fA-F]+;)", "&amp;", x) for x in partes).encode())
+
+
 def ler_feed(area, nome, url, filtro, pais):
     saida = []
-    for i in ET.fromstring(baixar(url)).iter("item"):
+    for i in abrir_xml(baixar(url)).iter("item"):
         titulo, link = limpo(i.findtext("title")), (i.findtext("link") or "").strip()
         desc = limpo(i.findtext("description"))
         bruto = (i.findtext("{http://purl.org/rss/1.0/modules/content/}encoded")
@@ -344,6 +362,8 @@ def main():
         except Exception as e:
             print(f"{nome}: falhou ({type(e).__name__}: {e})"); continue
         titulos = {n["titulo"].lower() for n in todas.values()}
+        if achadas and max(n["quando"] for n in achadas) < (AGORA - PRAZO).strftime("%Y-%m-%dT"):
+            print(f"  {nome}: parado desde {max(n['quando'] for n in achadas)[:10]}")
         for n in achadas:
             q = datetime.fromisoformat(n["quando"].replace("Z", "+00:00"))
             if n["id"] in todas and n.get("video"):
@@ -381,7 +401,7 @@ def main():
     falhas = 0
     for area in AREAS if CHAVE else []:
         fila = sorted((n for n in todas.values() if n["area"] == area and not n["ia"] and "texto" in n),
-                      key=lambda n: n["quando"], reverse=True)[:30]
+                      key=lambda n: n["quando"], reverse=True)[:56 if area == "esportes" else 30]
         for i in range(0, len(fila), LOTE):
             res = gemini(area, fila[i:i + LOTE])
             if res is None:

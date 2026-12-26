@@ -260,7 +260,7 @@ const fy={regiao:'',conteudo:'',ordem:'',lib:'',tam:'v'};
 // aba Esportes: a engrenagem guarda o que mostrar; vale também para os botões de filtro
 const esp={fora:[],palavras:'',esconder:'',...get('esportes',{})},termos=t=>t.split(',').map(x=>semAc(x.trim())).filter(x=>x.length>1);
 const temPal=(n,l)=>{const t=' '+semAc(`${n.titulo} ${n.resumo}`).replace(/[^a-z0-9]+/g,' ')+' ';return l.some(p=>t.includes(' '+p.replace(/[^a-z0-9]+/g,' ').trim()+' '))};
-const passaE=n=>{if(esp.fora.includes(n.tema))return false;const p=termos(esp.palavras),x=termos(esp.esconder);return(!p.length||temPal(n,p))&&!(x.length&&temPal(n,x))};
+const passaE=n=>{if(!n.ia&&n.pais!=='Brasil')return false;if(esp.fora.includes(n.tema))return false;const p=termos(esp.palavras),x=termos(esp.esconder);return(!p.length||temPal(n,p))&&!(x.length&&temPal(n,x))};
 const sub=()=>area==='esportes'?document.documentElement.dataset.sub||'':'';
 // mercado da bola: junta as negociações da aba Esportes e as do Corinthians
 const ehMerc=n=>n.area==='corinthians'?n.tema==='Mercado':n.area==='esportes'&&n.tema==='Futebol'&&(n.mercado??/contrata|refor[çc]o|proposta|empr[ée]st|transfer[êe]ncia|rescis|renova|mercado da bola|negocia|acert[ao] com|sondag/i.test(n.titulo+' '+n.resumo));
