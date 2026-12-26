@@ -26,7 +26,7 @@ figure{margin:0}figure canvas{width:100%;display:block;border-radius:12px;backgr
 <section id="tudo">
 <p id="auto" role="status">Procurando as fotos do roteiro…</p>
 <p class="m">São fotos reais com licença livre, do Wikimedia Commons. Confira se é mesmo a pessoa, porque a foto pode ser antiga ou de outro time.</p>
-<p class="m" id="dica" hidden></p>
+<p class="m" id="dica" hidden></p><p class="m">Versão 4 das fotos</p>
 <h2>Capa e cenas</h2>
 <label for="capa" class="m">Texto da capa</label><input type="text" id="capa" maxlength="60">
 <label class="lig"><span>Escrever o texto também nas cenas</span><input type="checkbox" id="txt"></label>
@@ -98,8 +98,8 @@ const puro=h=>new DOMParser().parseFromString(h||'','text/html').body.textConten
 const api=async(url,q)=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(url+'?'+new URLSearchParams(q),{signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
 const wd=q=>api('https://www.wikidata.org/w/api.php',{format:'json',origin:'*',...q});
 const wiki=async(site,q)=>Object.values((await api(`https://${site}/w/api.php`,{action:'query',format:'json',origin:'*',...q})).query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
-const commons=async(q,de)=>(await wiki('commons.wikimedia.org',{...q,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:1920,iiextmetadatafilter:'Artist|LicenseShortName'})).map(p=>{const i=p.imageinfo?.[0];if(!i||i.width<700||i.mime!=='image/jpeg'||!/^https:\/\/upload\.wikimedia\.org\//.test(i.thumburl||''))return null;const nome=p.title.replace(/^[^:]+:/,'').replace(/\.\w+$/,''),lic=puro(i.extmetadata?.LicenseShortName?.value);if(!lic)return null;
- return{id:p.pageid,nome,de,grande:i.thumburl,mini:i.thumburl.replace(/\/1920px-/,'/330px-'),cred:`${nome}, por ${puro(i.extmetadata?.Artist?.value)||'autor na página'}, ${lic}, via Wikimedia Commons: https://commons.wikimedia.org/?curid=${p.pageid}`}}).filter(Boolean);
+const commons=async(q,de)=>(await wiki('commons.wikimedia.org',{...q,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:1920,iiextmetadatafilter:'Artist|LicenseShortName|ImageDescription|Categories'})).map(p=>{const i=p.imageinfo?.[0];if(!i||i.width<700||i.mime!=='image/jpeg'||!/^https:\/\/upload\.wikimedia\.org\//.test(i.thumburl||''))return null;const nome=p.title.replace(/^[^:]+:/,'').replace(/\.\w+$/,''),lic=puro(i.extmetadata?.LicenseShortName?.value);if(!lic)return null;
+ return{id:p.pageid,nome,de,ctx:`${nome} ${puro(i.extmetadata?.ImageDescription?.value)} ${i.extmetadata?.Categories?.value||''}`,grande:i.thumburl,mini:i.thumburl.replace(/\/1920px-/,'/330px-'),cred:`${nome}, por ${puro(i.extmetadata?.Artist?.value)||'autor na página'}, ${lic}, via Wikimedia Commons: https://commons.wikimedia.org/?curid=${p.pageid}`}}).filter(Boolean);
 const porTexto=(q,de)=>commons({generator:'search',gsrnamespace:6,gsrlimit:40,gsrsearch:q+' filemime:image/jpeg'},de);
 const semAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),palavras=t=>semAc(t).split(/[^a-z0-9]+/).filter(w=>w.length>2);
 // quem é: procura no cadastro do Wikidata, que cobre jogador sem página em português
@@ -116,23 +116,27 @@ async function quem(nome){const alvo=palavras(nome),timao=d.a==='corinthians';le
   return!timao||alvo.length>1&&(valores(e,'P106').some(v=>['Q937857','Q628099'].includes(v.id))||valores(e,'P54').length>0)});
  // entre clube e pessoa, o nome pedido decide
  const e=bom[0];return e?{id:e.id,pessoa:valores(e,'P31').some(v=>v.id==='Q5'),foto:valores(e,'P18')[0],cat:valores(e,'P373')[0]}:null}
-const openverse=async nome=>((await api('https://api.openverse.org/v1/images/',{q:`"${nome}"`,license_type:'commercial,modification',page_size:20})).results||[]).filter(x=>x.source!=='wikimedia'&&/^https:\/\//.test(x.url||'')&&(x.width||0)>=700).map(x=>({id:'o'+x.id,nome:String(x.title||''),de:nome,grande:x.url,alt:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:'',mini:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:x.url,cred:`${x.title}, por ${x.creator||'autor na página'}, CC ${String(x.license||'').toUpperCase()} ${x.license_version||''}: ${x.foreign_landing_url||''}`}));
-async function assunto(nome){const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}},nada=()=>[];if(!alvo.length)return{fotos:[]};
+const openverse=async nome=>((await api('https://api.openverse.org/v1/images/',{q:`"${nome}"`,license_type:'commercial,modification',page_size:20})).results||[]).filter(x=>x.source!=='wikimedia'&&/^https:\/\//.test(x.url||'')&&(x.width||0)>=700).map(x=>({id:'o'+x.id,nome:String(x.title||''),de:nome,ctx:`${x.title} ${(x.tags||[]).map(t=>t.name).join(' ')}`,grande:x.url,alt:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:'',mini:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:x.url,cred:`${x.title}, por ${x.creator||'autor na página'}, CC ${String(x.license||'').toUpperCase()} ${x.license_version||''}: ${x.foreign_landing_url||''}`}));
+async function assunto(nome){if(d.a==='corinthians'&&/corinthians/i.test(nome)&&!/arena/i.test(nome))return{fotos:[]};const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}},nada=()=>[];if(!alvo.length)return{fotos:[]};
  const e=await quem(nome).catch(()=>null),pessoa=e?e.pessoa:alvo.length>1&&alvo.length<4&&!COISA.test(semAc(nome));
- if(e){const l=await Promise.all([e.foto?commons({titles:'File:'+e.foto},nome).catch(nada):[],porTexto('haswbstatement:P180='+e.id,nome).catch(nada),e.cat?porTexto(`incategory:"${e.cat}"`,nome).catch(nada):[]]);l.forEach(poe)}
- // nome solto não basta para achar foto pelo título do arquivo: poderia ser outra pessoa
- if(junta.length<3&&(alvo.length>1||!pessoa&&e)){const serve=a=>alvo.every(w=>palavras(a.nome).includes(w)),l=await Promise.all([porTexto(`"${nome}"`,nome).catch(nada),openverse(nome).catch(nada)]);l.forEach(x=>poe(x.filter(serve)))}
+ if(e){const l=await Promise.all([e.foto?commons({titles:'File:'+e.foto},nome).catch(nada):[],porTexto('haswbstatement:P180='+e.id,nome).catch(nada),e.cat?porTexto(`incategory:"${e.cat}"`,nome).catch(nada):[]]);l.forEach(poe);
+  // primeiro a foto oficial do cadastro e as que levam o nome da pessoa; foto de jogo com mais gente fica para o fim
+  if(pessoa){const nota=a=>palavras(a.nome).includes(alvo.at(-1))||e.foto&&semAc(a.nome).replace(/_/g,' ')===semAc(e.foto).replace(/\.\w+$/,'').replace(/_/g,' ')?0:1;junta.sort((a,b)=>nota(a)-nota(b))}}
+ // pessoa que não está no cadastro fica sem foto: melhor o nome escrito do que a foto de um desconhecido
+ if(pessoa&&!e)return{fotos:[],pessoa};
+ const BOLA=/corinthians|futebol|football|soccer|futbol|campeonato|\bfc\b|liga|copa|zagueiro|atacante/;
+ if(junta.length<3&&(alvo.length>1||!pessoa&&e)){const serve=a=>` ${palavras(a.nome).join(' ')} `.includes(` ${alvo.join(' ')} `)&&(!pessoa||d.a!=='corinthians'||BOLA.test(semAc(a.ctx))),l=await Promise.all([porTexto(`"${nome}"`,nome).catch(nada),openverse(nome).catch(nada)]);l.forEach(x=>poe(x.filter(serve)))}
  return{fotos:junta.slice(0,30),pessoa,id:e?.id}}
 async function automatico(){
  const nomes=[...new Set([...cenas.flatMap(c=>c.q||[]),...(Array.isArray(d.b)?d.b:[]).map(x=>String(x).trim())].filter(Boolean))].slice(0,14),reserva={corinthians:'Neo Química Arena',games:'Video game console',anime:'Akihabara',youtubers:'Podcast'}[d.a];
  const fila=[...nomes],busca=async()=>{for(let n;n=fila.shift();)assuntos.set(n,await assunto(n).catch(()=>({fotos:[]})))};await Promise.all([busca(),busca(),busca()]);
  const tem=n=>assuntos.get(n)?.fotos.length>0,ids=new Set,gente=nomes.filter(n=>{const a=assuntos.get(n);if(!a.pessoa||a.id&&ids.has(a.id))return false;ids.add(a.id);return true}),grupo=gente.filter(tem).slice(0,3),clubeNome=n=>/corinthians/i.test(n)&&!/arena/i.test(n);
- let lugares=nomes.filter(n=>!assuntos.get(n).pessoa&&tem(n));if(!grupo.length&&!lugares.length&&reserva){assuntos.set(reserva,await assunto(reserva).catch(()=>({fotos:[]})));if(tem(reserva))lugares=[reserva]}
+ let lugares=nomes.filter(n=>!assuntos.get(n).pessoa&&tem(n));if(!lugares.length&&reserva){assuntos.set(reserva,await assunto(reserva).catch(()=>({fotos:[]})));if(tem(reserva))lugares=[reserva]}
  const ja=new Set,foto=async n=>{const l=assuntos.get(n)?.fotos||[];for(const a of [...l.filter(a=>!ja.has(a.id)),...l.filter(a=>ja.has(a.id))].slice(0,6))try{const f=await pega(a);ja.add(a.id);return f}catch{}return null};
  const monta=async l=>({partes:await Promise.all(l.map(async nome=>({nome,foto:await foto(nome)})))});
  for(let i=0;i<cenas.length;i++){$('auto').textContent=`Colocando as fotos… ${i+1} de ${cenas.length}`;if(mao.has(i))continue;const c=cenas[i],q=c.q||[],p=q.filter(n=>gente.includes(n)).slice(0,3),lugar=q.find(n=>lugares.includes(n)&&!clubeNome(n));let e=null;
   // quem é citado aparece; sem foto livre, entra o nome escrito em vez da foto de outra pessoa
-  if(i&&p.length)e=await monta(p);else if(i&&c.v)e={fonte:c.v};else if(i&&lugar)e=await monta([lugar]);else if(grupo.length)e=await monta(grupo);else if(lugares.length)e=await monta([q.find(n=>lugares.includes(n))||lugares[i%lugares.length]]);
+  if(i&&p.length)e=await monta(p);else if(i&&c.v)e={fonte:c.v};else if(i&&lugar)e=await monta([lugar]);else if(grupo.length&&(!i||!clubeNome(q[0]||'')||/refor|jogador|elenco|destaque|contrata|time|quem/i.test(c.t)))e=await monta(grupo);else if(lugares.length)e=await monta([q.find(n=>lugares.includes(n))||lugares[i%lugares.length]]);
   if(e&&!mao.has(i))escolha[i]=e}
  const sem=gente.filter(n=>!tem(n)),com=[...new Set(escolha.flatMap(e=>e?.partes||[]).filter(p=>p.foto).map(p=>p.nome))];
  $('auto').textContent=(com.length?`Pronto: coloquei fotos de ${com.join(', ')}.`:'Não achei foto livre para este roteiro.')+(sem.length?` Sem foto livre: ${sem.join(', ')}. Nessas cenas ficou o nome escrito. Toque em "Escolher" para pôr uma foto sua.`:'');

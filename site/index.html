@@ -348,7 +348,7 @@ function assuntos(p){const veic=[...new Set((p.fontes||[]).map(f=>String(f.fonte
   for(const n of [...limpa(c.fotos||[c.foto||'']),...b.filter(n=>bate(n,tt)),...limpa(nomesDe(c.fala||'')),...limpa(nomesDe(c.tela)).filter(n=>semAc(falas).includes(semAc(n)))].map(inteiro))if(!q.some(x=>{const a=toks(x),c=toks(n);return a.every(w=>c.includes(w))||c.every(w=>a.includes(w))}))q.push(n);
   return{q:q.slice(0,5),v:veic.find(f=>semAc(t).includes(semAc(f)))||''}})}
 const estudio=p=>{const qs=assuntos(p);const b=new TextEncoder().encode(JSON.stringify({n:escuro()?1:0,t:p.titulo,k:p.capa,a:p.area||'',f:p.formato,b:p.buscas,c:p.cenas.filter(c=>c.tela).map((c,i)=>({t:c.tela,...qs[i]}))}));let t='';for(const x of b)t+=String.fromCharCode(x);
- const u=new URL('estudio.html',location.href);u.hash=btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return window.NextNewsApp?u.href.replace(/^https:/,'http:'):u.href};
+ const u=new URL('estudio.html?v=4',location.href);u.hash=btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return window.NextNewsApp?u.href.replace(/^https:/,'http:'):u.href};
 function drawVid(){
  const ks=Object.entries(picks);
  $('picks').replaceChildren(...ks.map(([id,n])=>{const r=el('div','pk'),x=el('button','b2','Tirar');x.onclick=()=>{delete picks[id];put('escolhidas',picks);draw();drawVid()};r.append(el('span','',n.titulo),x);return r}));
