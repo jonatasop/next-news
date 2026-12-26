@@ -86,6 +86,7 @@ summary::-webkit-details-marker{display:none}summary span{flex:1}summary small{d
 summary::after{content:"";flex:none;width:10px;height:10px;margin:-6px 4px 0 0;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg);margin-top:6px}
 details>:not(summary){margin-left:14px!important;margin-right:14px!important}
 .est{display:grid;place-items:center;min-height:50px;border-radius:12px;text-decoration:none;margin-top:16px}
+.mom{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}.mom span{font-size:14px}.mom .ok{font-weight:700;color:var(--red)}#mo{max-height:88dvh;overflow:auto}#mo label{display:block;font-weight:600;margin-bottom:6px}.mm{border-top:1px solid var(--line);padding:14px 0}.mm p{margin:4px 0 8px}
 .tre{border-bottom:1px solid var(--line);padding-bottom:16px;margin-top:8px}.tre .pk{border:0;font-weight:700}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tl{display:block;background:var(--chip);color:var(--ink);border-radius:12px;padding:12px;margin-top:12px;font-weight:600}#cd{margin-top:28px}
 #kd{--dst:light-dark(#4a4a4a,#4a4a4a);margin-top:28px}
@@ -95,7 +96,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 .tms{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.tms button{background:none;border:1px solid var(--soft);padding:0 14px;font-size:15px}.tms button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #cfg p.m{margin:10px 0 0!important}
 #fy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#fy label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
-#f-reg,#f-con,#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
+#f-reg,#f-con,#f-ord,#f-lib,#m-parte,#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
 #av p.m{margin:6px 0 10px!important}.hr{display:flex;align-items:center;gap:10px}.hr label{margin:0!important;flex:none}.hr select{width:auto;flex:1}
 .empty{padding-block:40px;color:var(--soft)}
 /* tema turquesa: escuro, com um detalhe só de cor */
@@ -144,7 +145,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 <nav class="band" id="nav"><div class="in chips" id="chips"></div></nav>
 <main class="band" id="feed"><div class="in">
  <input id="q" type="search" placeholder="Buscar jogador, assunto ou site" aria-label="Buscar notícias">
- <div id="fy" hidden><div><label for="f-reg">Região</label><select id="f-reg"></select></div><div><label for="f-con">Tipo de conteúdo</label><select id="f-con"></select></div></div>
+ <div id="fy" hidden><div><label for="f-reg">Região</label><select id="f-reg"></select></div><div><label for="f-con">Tipo de conteúdo</label><select id="f-con"></select></div><div><label for="f-ord">Ordem</label><select id="f-ord"><option value="">Mais recentes</option><option value="v">Mais vistos</option></select></div><div><label for="f-lib">Cortes</label><select id="f-lib"><option value="">Todos os canais</option><option value="s">Só liberados</option></select></div></div>
  <div id="list"></div><button id="mais" class="b2" hidden>Ver mais</button>
 </div></main>
 <main class="band" id="salv" hidden><div class="in"><h2>Salvas</h2><p class="m">Guardadas só neste celular, pelo prazo escolhido nas configurações. Toque na fitinha para tirar.</p><div id="sl"></div></div></main>
@@ -172,6 +173,10 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
  <p id="dm" role="status"></p><div class="row"><button class="b2" id="orig" hidden>Voltar à cor original</button><button class="b1" id="fim">Pronto</button></div></dialog>
 <dialog id="perg" aria-labelledby="pt"><h2 id="pt">Criar o roteiro agora?</h2><p id="pn"></p><p class="m" id="pc"></p>
  <div class="row"><button class="b1" id="p-sim">Sim, criar roteiro</button><button class="b2" id="p-nao">Escolher mais notícias</button></div></dialog>
+<dialog id="mo" aria-labelledby="mt"><h2 id="mt">Achar momentos</h2><p id="mn"></p>
+ <p class="m">O Gemini assiste 20 minutos por vez e aponta as partes boas. Pode levar um ou dois minutos.</p>
+ <label for="m-parte">Parte do vídeo</label><select id="m-parte"></select>
+ <div class="row"><button class="b1" id="m-ir">Assistir e achar</button><button class="b2" id="m-fe">Fechar</button></div><p id="m-msg" role="status" style="margin-top:12px"></p><div id="m-res"></div></dialog>
 <dialog id="cfg" aria-labelledby="ct"><h2 id="ct">Configurações</h2>
  <label for="dias">Mostrar notícias dos últimos</label><select id="dias"></select>
  <p class="m" id="dn"></p><p class="m">Vale para todas as abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
@@ -195,7 +200,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 {
 const $=i=>document.getElementById(i), TZ='America/Sao_Paulo';
 
-const TEMAS={corinthians:['Mercado','Time','Clube','Base e feminino'],anime:['Estreias','Mangá','Filmes e streaming','Bastidores'],games:['Lançamentos','Análises','Ofertas','Indústria'],youtubers:['Engraçado','Polêmicas','Novidades','Plataformas']};
+const TEMAS={corinthians:['Mercado','Time','Clube','Base e feminino'],anime:['Estreias','Mangá','Filmes e streaming','Bastidores'],games:['Lançamentos','Análises','Ofertas','Indústria'],youtubers:['Engraçado','React','Gameplay','Conversa','Desafio','Outros']};
 let area='corinthians',todas=[],jogo=false;try{const a=localStorage.getItem('area');if(TEMAS[a])area=a}catch{}
 let news=[],tab='Tudo',loaded=false,read=new Set,salvas={};
 try{salvas=JSON.parse(localStorage.getItem('salvas')||'{}')}catch{}
@@ -213,15 +218,18 @@ const pick=n=>{const nova=!picks[n.id];if(picks[n.id])delete picks[n.id];else if
 $('p-nao').onclick=()=>$('perg').close();$('perg').onclick=e=>{if(e.target===$('perg'))$('perg').close()};
 $('p-sim').onclick=()=>{$('perg').close();secao('v')};
 const link=n=>{const a=el('a','',n.titulo);if(/^https:\/\//.test(n.url)){a.href=n.url;a.target='_blank';a.rel='noopener'}a.onclick=()=>{read.add(n.id);try{localStorage.setItem('lidas',JSON.stringify([...read].slice(-400)))}catch{}setTimeout(draw,300)};return a};
-const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil'&&n.area!=='youtubers')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));if(n.area==='youtubers')parts.unshift(...[n.conteudo,n.regiao].filter(x=>x&&!/^Outr/.test(x)));p.append(parts.length?' · '+parts.join(' · '):'');return p};
+const vistas=v=>(v>=1e6?(v/1e6).toFixed(1).replace('.',',').replace(',0','')+' mi':v>=1e3?Math.round(v/1e3)+' mil':v)+' views';
+const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil'&&n.area!=='youtubers')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));if(n.area==='youtubers')parts.unshift(...[n.conteudo,n.regiao].filter(x=>x&&!/^Outr/.test(x)),...(n.short?['Short']:[]),...(n.views?[vistas(n.views)]:[]));p.append(parts.length?' · '+parts.join(' · '):'');return p};
 const say=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
-const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;try{localStorage.setItem('salvas',JSON.stringify(salvas))}catch{say('Não consegui salvar neste aparelho.')}draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v,c);return w};
+const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;try{localStorage.setItem('salvas',JSON.stringify(salvas))}catch{say('Não consegui salvar neste aparelho.')}draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v);if(!n.video)w.append(c);return w};
+const momBt=n=>{const d=el('div','mom'),b=el('button','b1','Achar momentos');b.onclick=()=>momentos(n);d.append(b,el('span',liberado(n.fonte)?'ok':'m',liberado(n.fonte)?'Tem regra de cortes':'Sem liberação de cortes'));return d};
 // filtros da aba YouTubers: só aparecem as opções que têm alguma notícia ou criador
-const fy={regiao:'',conteudo:''};
-const passa=n=>area!=='youtubers'||(!fy.regiao||(n.regiao||'Outras')===fy.regiao)&&(!fy.conteudo||(n.conteudo||'Outros')===fy.conteudo);
+const fy={regiao:'',conteudo:'',ordem:'',lib:''};
+const passa=n=>area!=='youtubers'||(!fy.regiao||(n.regiao||'Outras')===fy.regiao)&&(!fy.conteudo||(n.conteudo||'Outros')===fy.conteudo)&&(!fy.lib||!n.video||liberado(n.fonte));
 function filtrosY(){$('fy').hidden=area!=='youtubers';if(area!=='youtubers')return;const base=tab==='Liberados'?(livres||[]).filter(c=>!c.ate||c.ate>=day(new Date)):news;
  for(const [i,k,t,v] of [['f-reg','regiao','Todas','Outras'],['f-con','conteudo','Todos','Outros']]){const q={};for(const n of base){const x=n[k]||v;q[x]=(q[x]||0)+1}if(fy[k]&&!q[fy[k]])q[fy[k]]=0;
   const o=[['',t],...Object.entries(q).sort((a,b)=>(a[0]===v)-(b[0]===v)||b[1]-a[1]).map(([x,n])=>[x,`${x} (${n})`])];$(i).replaceChildren(...o.map(([x,r])=>{const e=el('option','',r);e.value=x;return e}));$(i).value=fy[k]}}
+$('f-ord').onchange=()=>{fy.ordem=$('f-ord').value;limite=25;draw()};$('f-lib').onchange=()=>{fy.lib=$('f-lib').value;limite=25;draw()};
 $('f-reg').onchange=()=>{fy.regiao=$('f-reg').value;limite=25;draw()};$('f-con').onchange=()=>{fy.conteudo=$('f-con').value;limite=25;draw()};
 let livres=null;fetch('cortes.json',{cache:'no-cache'}).then(r=>r.json()).then(l=>{livres=l;if(tab==='Liberados')draw();drawComp()}).catch(()=>{});
 const dm=d=>d.split('-').reverse().slice(0,2).join('/');
@@ -232,7 +240,7 @@ function liberados(){
  return[a,...l.map(c=>{const d=el('div','lib'),r=el('div','row'),x=el('a','b1','Ver a regra'),y=el('a','b2','Ver vídeos');x.href=c.url;y.href='https://www.youtube.com/results?search_query='+encodeURIComponent(c.busca);for(const k of [x,y]){k.target='_blank';k.rel='noopener'}r.append(x,y);
   d.append(el('h4','',c.nome),el('p','m',[c.tipo,c.ate?`até ${dm(c.ate)}`:'',`conferido em ${dm(c.visto)}`].filter(Boolean).join(' · ')),el('p','',c.regra),r);return d}),...(l.length?[]:[el('p','empty',livres?'Nenhum criador com esse filtro na lista.':'Não consegui carregar a lista.')])]}
 let limite=25;
-const cartao=(n,comDia)=>{const a=el('article',read.has(n.id)?'read':''),b=el('div'),h=el('h4'),f=pic(n);if(f)a.append(f);h.append(link(n));b.append(h);if(n.resumo)b.append(el('p','',n.resumo));b.append(meta(n,comDia));a.append(b,acts(n));return a};
+const cartao=(n,comDia)=>{const a=el('article',read.has(n.id)?'read':''),b=el('div'),h=el('h4'),f=pic(n);if(f)a.append(f);h.append(link(n));b.append(h);if(n.resumo)b.append(el('p','',n.resumo));b.append(meta(n,comDia));if(n.video)b.append(momBt(n));a.append(b,acts(n));return a};
 // prazo escolhido nas configurações: vale para a lista, as salvas e as escolhidas para vídeo; depois de 15 dias a salva é apagada de vez
 const DIAS=[1,2,3,5,7,10,15],MAX=15;let dias=get('dias',5);if(!DIAS.includes(dias))dias=5;
 const ate=(n,d)=>Date.now()-new Date(n.quando)<d*864e5,recente=n=>ate(n,dias);
@@ -257,11 +265,12 @@ function draw(){
  $('chips').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===tab));
  const vis=news.filter(passa),lead=vis.find(n=>n.destaque)||vis[0];
  $('lead').replaceChildren();
- if(lead){const h=el('h2'),f=pic(lead);h.append(link(lead));if(f)$('lead').append(f);$('lead').append(h,el('p','',lead.resumo),meta(lead,true),acts(lead))}
+ if(lead){const h=el('h2'),f=pic(lead);h.append(link(lead));if(f)$('lead').append(f);$('lead').append(h,el('p','',lead.resumo),meta(lead,true),acts(lead));if(lead.video)$('lead').append(momBt(lead))}
  const f=vis.filter(n=>(tab==='Tudo'?(q||n!==lead):tab==='Exterior'?n.pais&&n.pais!=='Brasil':n.tema===tab)&&(!q||`${n.titulo} ${n.resumo} ${n.fonte}`.toLowerCase().includes(q)));
  if(tab==='Liberados'){$('list').replaceChildren(...liberados());$('mais').hidden=true;return}
+ if(area==='youtubers'&&fy.ordem)f.sort((a,b)=>(b.views||0)-(a.views||0));
  const out=[];let last='';
- for(const n of f.slice(0,limite)){const k=day(new Date(n.quando));if(k!==last){out.push(el('h3','day',dayName(k)));last=k}
+ for(const n of f.slice(0,limite)){const k=area==='youtubers'&&fy.ordem?last:day(new Date(n.quando));if(k!==last){out.push(el('h3','day',dayName(k)));last=k}
   out.push(cartao(n))}
  if(!out.length)out.push(el('p','empty',!loaded?'Buscando as notícias…':lead&&tab==='Tudo'&&!q?'Com esse filtro, só tem a notícia do topo.':news.length?'Nada encontrado com esse filtro.':'Ainda não há notícias. Elas aparecem aqui sozinhas.'));
  $('list').replaceChildren(...out);$('mais').hidden=f.length<=limite}
@@ -282,9 +291,9 @@ $('orig').onclick=()=>{const f=fundos[area];if(f?.link)URL.revokeObjectURL(f.lin
 banco.then(b=>{for(const a in TEMAS){const r=b.transaction('fundos').objectStore('fundos').get(a);r.onsuccess=()=>{if(r.result&&!fundos[a]){fundos[a]=r.result;if(a===area)fundo()}}}}).catch(()=>{});
 const abrir=a=>{area=a;tab='Tudo';limite=25;try{localStorage.setItem('area',a)}catch{}
  document.documentElement.dataset.area=a;fundo();news=todas.filter(n=>n.area===a);$('game').hidden=!jogo||a!=='corinthians';$('q').value='';
- $('q').placeholder={corinthians:'Buscar jogador, assunto ou site',anime:'Buscar anime, mangá ou site',games:'Buscar jogo, console ou site',youtubers:'Buscar criador, assunto ou site'}[a];
+ $('q').placeholder={corinthians:'Buscar jogador, assunto ou site',anime:'Buscar anime, mangá ou site',games:'Buscar jogo, console ou site',youtubers:'Buscar criador ou vídeo'}[a];
  document.querySelectorAll('#areas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));
- $('chips').replaceChildren(...['Tudo',...(a==='youtubers'?['Liberados']:[]),...TEMAS[a],'Exterior'].map(t=>{const b=el('button','',t);b.onclick=()=>{tab=t;limite=25;draw()};return b}));$('chips').scrollLeft=0;draw()};
+ $('chips').replaceChildren(...['Tudo',...(a==='youtubers'?['Liberados']:[]),...TEMAS[a],...(a==='youtubers'?[]:['Exterior'])].map(t=>{const b=el('button','',t);b.onclick=()=>{tab=t;limite=25;draw()};return b}));$('chips').scrollLeft=0;draw()};
 document.querySelectorAll('#areas button').forEach(b=>b.onclick=()=>{if(espera)mostrar(espera);abrir(b.dataset.a)});
 $('q').oninput=draw;abrir(area);
 // notificações: a página guarda as escolhas e o app instalado (NextNewsApp) faz os avisos
@@ -355,16 +364,16 @@ function guardarRoteiro(j,o){
  const p={id:Date.now().toString(36)+o.k,formato:o.formato,tempo:Date.now()-o.comeco,titulo:String(j.titulo||o.titulo),area:o.area,capa:String(j.capa||''),buscas:(Array.isArray(j.buscas)?j.buscas:[]).map(String).slice(0,4),cenas:o.cenas,descricao:String(j.descricao||''),hashtags:(Array.isArray(j.hashtags)?j.hashtags:[]).map(String),fontes:o.fontes};
  proj.unshift(p);put('roteiros',proj);drawVid.novo=p.id}
 // os modelos leves respondem em segundos; o maior vive lotado no plano grátis e fica por último
-async function pedir(chave,pedido,espera){
+async function pedir(chave,pedido,espera,campo='cenas',config={}){
  let erro=0,vez=0;const leves=['gemini-3.5-flash-lite','gemini-flash-lite-latest'];
- for(const m of [...leves,...leves,'gemini-3.8-flash']){
+ for(const m of campo==='cenas'?[...leves,...leves,'gemini-3.8-flash']:[...leves,'gemini-3.8-flash']){
   if(vez++)await new Promise(f=>setTimeout(f,1500));
   const corta=new AbortController(),limite=setTimeout(()=>corta.abort(),espera);
   try{
-  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:corta.signal,headers:{'Content-Type':'application/json','x-goog-api-key':chave},body:JSON.stringify({contents:[{parts:[{text:pedido}]}],generationConfig:{responseMimeType:'application/json'}})});
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:corta.signal,headers:{'Content-Type':'application/json','x-goog-api-key':chave},body:JSON.stringify({contents:[{parts:Array.isArray(pedido)?pedido:[{text:pedido}]}],generationConfig:{responseMimeType:'application/json',...config}})});
   if(!r.ok){erro=r.status;if([400,401,403].includes(erro))break;continue}
   const j=JSON.parse((await r.json()).candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''));
-  if(!Array.isArray(j.cenas)||!j.cenas.length)throw 0;return{j}}catch{erro=erro||1}finally{clearTimeout(limite)}}
+  if(!Array.isArray(j[campo])||campo==='cenas'&&!j[campo].length)throw 0;return{j}}catch{erro=erro||1}finally{clearTimeout(limite)}}
  return{erro:erro||1}}
 const motivo=e=>[400,401,403].includes(e)?'O Gemini recusou a chave. Confira e guarde de novo.':e===429?'O limite grátis do Gemini acabou por agora. Tente mais tarde.':'O Gemini não respondeu. Tente de novo daqui a pouco.';
 // montador de compilado: a pessoa indica os trechos e o app escreve os comentários entre eles
@@ -401,6 +410,29 @@ $('c-mk').onclick=async()=>{const diz=t=>$('c-msg').textContent=t,k=comp.findInd
  guardarRoteiro(j,{k:'c',formato:curto?'9:16':'16:9',comeco,titulo:'Compilado',area:'youtubers',cenas,fontes:l.map(c=>({fonte:c.quem.trim(),url:c.url}))});
  comp=[];put('compilado',comp);$('c-ok1').checked=false;drawComp();drawVid();diz(`Compilado pronto em ${relogio(Date.now()-comeco)}. Está em Meus roteiros.`)};
 drawComp();
+// procura os bons momentos: o Gemini assiste ao vídeo público do YouTube, 20 minutos por vez
+const PARTE=1200;let achados=get('momentos',{}),vMom=null;
+$('m-parte').append(...Array.from({length:24},(_,i)=>{const o=el('option','',`${relogio(i*PARTE*1e3)} a ${relogio((i+1)*PARTE*1e3)}`);o.value=i;return o}));
+function drawMom(){
+ const n=vMom,l=achados[n.video]?.[$('m-parte').value];$('m-ir').textContent=l?'Procurar de novo':'Assistir e achar';
+ $('m-res').replaceChildren(...(l||[]).map(m=>{const d=el('div','mm'),r=el('div','row'),v=el('a','b2 est','Ver'),u=el('button','b1',comp.some(c=>c.url===n.url&&c.ini===m.ini)?'No compilado':'Usar no compilado');v.href=noPonto(n.url,seg(m.ini));v.target='_blank';v.rel='noopener';v.style.cssText='margin:0;padding:0 16px;color:inherit;min-height:44px';
+  u.disabled=u.textContent==='No compilado';u.onclick=()=>{if(comp.length>=10){$('m-msg').textContent='O compilado já tem 10 trechos.';return}comp=comp.filter(c=>c.url||c.quem||c.oque);comp.push({url:n.url,quem:n.fonte,ini:m.ini,fim:m.fim,oque:m.oque});put('compilado',comp);drawComp();drawMom();$('m-msg').textContent=`Adicionado. O compilado está com ${comp.length} ${comp.length>1?'trechos':'trecho'}, na aba Vídeos.`};
+  r.append(v,u);d.append(el('b','',`${m.ini} a ${m.fim}`),el('span','m',` · ${m.tipo} · nota ${m.nota} de 5`),el('p','',m.oque),r);return d}));
+ if(l&&!l.length)$('m-res').append(el('p','m','Nenhum momento forte nessa parte. Tente outra.'))}
+const momentos=n=>{vMom=n;$('mn').textContent=n.titulo;$('m-msg').textContent=liberado(n.fonte)?'Leia a regra do criador antes de publicar.':'Este canal não está na lista de liberados. Peça autorização antes de publicar qualquer corte.';$('m-parte').value=0;drawMom();$('mo').showModal()};
+$('m-parte').onchange=drawMom;$('m-fe').onclick=()=>$('mo').close();
+$('m-ir').onclick=async()=>{const n=vMom,k=+$('m-parte').value,ini=k*PARTE,diz=t=>{if(vMom===n)$('m-msg').textContent=t},chave=get('chave','');
+ if(!chave)return diz('Primeiro guarde a chave do Gemini, no fim da aba Vídeos.');
+ $('m-ir').disabled=$('m-parte').disabled=true;const t0=Date.now(),conta=()=>diz('Assistindo ao vídeo… '+relogio(Date.now()-t0));conta();const tique=setInterval(conta,1000);
+ const texto=`Assista a esta parte do vídeo e aponte até 8 momentos bons para corte: engraçados, surpreendentes ou marcantes. Cada um deve ter de 10 a 90 segundos e fazer sentido sozinho, com começo e fim. Conte o tempo a partir do início da parte recebida. Descreva com as suas palavras, em português, o que acontece e por que é bom, em até 2 frases, sem transcrever falas nem letras de música e sem inventar. Não escolha trecho com música em destaque, transmissão de jogo ou programa de TV, aposta, nudez, criança em evidência ou humilhação de alguém. Se não houver nada bom, devolva a lista vazia. Responda só com JSON: {"momentos":[{"inicio":"MM:SS","fim":"MM:SS","oque":"","tipo":"Engraçado, Reação, Jogada, História ou Opinião","nota":1}]}, com nota de 1 a 5.`;
+ const {j,erro}=await pedir(chave,[{fileData:{fileUri:n.url},videoMetadata:{startOffset:ini+'s',endOffset:ini+PARTE+'s',fps:.5}},{text:texto}],150000,'momentos',{mediaResolution:'MEDIA_RESOLUTION_LOW'});
+ clearInterval(tique);$('m-ir').disabled=$('m-parte').disabled=false;
+ if(!j)return diz(erro===400?'O Gemini não conseguiu abrir essa parte. O vídeo pode ser mais curto, ser restrito ou ainda estar ao vivo.':erro===403?'O Gemini recusou: confira a chave ou se o vídeo é público.':motivo(erro));
+ // o tempo pode vir contado da parte ou do vídeo inteiro: acerta para o vídeo inteiro
+ const l=j.momentos.map(m=>({a:seg(m.inicio),b:seg(m.fim),m})).filter(x=>x.a!==null&&x.b!==null&&x.b>x.a).map(x=>{const s=x.b<=PARTE+5?ini:0;return{...x,a:x.a+s,b:Math.min(x.b,x.a+180)+s}}).filter(x=>x.a>=ini&&x.b<=ini+PARTE+5)
+  .map(({a,b,m})=>({ini:relogio3(a),fim:relogio3(b),oque:String(m.oque||'').slice(0,400),tipo:String(m.tipo||'Momento').slice(0,20),nota:Math.min(5,Math.max(1,+m.nota||3))})).sort((x,y)=>y.nota-x.nota);
+ (achados[n.video]??={})[k]=l;const ks=Object.keys(achados);if(ks.length>40)delete achados[ks[0]];put('momentos',achados);if(vMom===n)drawMom();diz(l.length?`${l.length} ${l.length>1?'momentos encontrados':'momento encontrado'} em ${relogio(Date.now()-t0)}. Confira no vídeo antes de usar.`:'')};
+const relogio3=t=>t>=3600?`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`:relogio(t*1e3);
 drawVid();
 let velho=0;
 let buscando=false,espera=null,marca='';
