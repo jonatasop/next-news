@@ -137,6 +137,8 @@ def melhor_foto(n):
         w = largura(u) if u else 0
         if w > tam:
             melhor, tam = u, w
+    if not tam and atual:  # o site não deixa o robô baixar a foto, mas no celular ela abre
+        return (opcoes[0] if "/w1200/" in opcoes[0] or "=w1200" in opcoes[0] else atual), -1
     return (melhor, tam) if tam >= 300 else ("", tam)  # menor que isso fica borrada: melhor sem foto
 
 
@@ -247,7 +249,7 @@ def main():
         for n in medir:
             por_site.setdefault(n["fonte"], []).append(n["largura"])
         for f, t in por_site.items():
-            print(f"Fotos {f}: menor {min(t)}, maior {max(t)}, sem foto {sum(x < 300 for x in t)} de {len(t)}")
+            print(f"Fotos {f}: menor {min(t)}, maior {max(t)}, sem foto {sum(0 <= x < 300 for x in t)} de {len(t)}")
     falhas = 0
     for area in AREAS if CHAVE else []:
         fila = sorted((n for n in todas.values() if n["area"] == area and not n["ia"] and "texto" in n),
