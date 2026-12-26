@@ -13,6 +13,7 @@ MODELOS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-la
 LOTE = 8
 API = os.environ.get("GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models")
 AGORA = datetime.now(timezone.utc)
+PRAZO = timedelta(days=5)  # notícia mais antiga que isso não entra e sai da lista
 
 # área, nome, endereço do feed, filtro (texto que precisa aparecer no título, resumo ou link; vazio = aceita tudo), país
 FEEDS = [
@@ -234,11 +235,13 @@ def main():
             q = datetime.fromisoformat(n["quando"].replace("Z", "+00:00"))
             if n["id"] in todas and not todas[n["id"]]["ia"]:
                 todas[n["id"]]["texto"] = n["texto"]  # ainda sem resumo: tenta de novo nesta rodada
-            if n["id"] in todas or n["id"] in fora or n["titulo"].lower() in titulos or not AGORA - timedelta(days=7) < q < AGORA + timedelta(hours=1):
+            if n["id"] in todas or n["id"] in fora or n["titulo"].lower() in titulos or not AGORA - PRAZO < q < AGORA + timedelta(hours=1):
                 continue
             todas[n["id"]] = n; titulos.add(n["titulo"].lower()); novas += 1
     if not ok:
         sys.exit("Nenhuma fonte respondeu.")
+    limite = (AGORA - PRAZO).strftime("%Y-%m-%dT%H:%M")
+    todas = {i: n for i, n in todas.items() if n["quando"] > limite}
     medir = [n for n in todas.values() if "largura" not in n][:200]
     with ThreadPoolExecutor(6) as grupo:
         for n, (foto_boa, tam) in zip(medir, grupo.map(melhor_foto, medir)):
@@ -273,7 +276,6 @@ def main():
                 n["tema"] = x["tema"] if x.get("tema") in AREAS[area][1] else n["tema"]
                 n["peso"] = x["peso"] if x.get("peso") in (1, 2, 3, 4, 5) else 2
                 n["ia"] = True; n.pop("texto")
-    limite = (AGORA - timedelta(days=30)).strftime("%Y-%m-%d")
     recentes = sorted((n for n in todas.values() if n["quando"] > limite), key=lambda n: n["quando"], reverse=True)
     lista = [n for area in AREAS for n in [x for x in recentes if x["area"] == area][:250]]
     lista.sort(key=lambda n: n["quando"], reverse=True)

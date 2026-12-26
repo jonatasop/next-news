@@ -103,7 +103,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
  <input id="q" type="search" placeholder="Buscar jogador, assunto ou site" aria-label="Buscar notícias">
  <div id="list"></div><button id="mais" class="b2" hidden>Ver mais</button>
 </div></main>
-<main class="band" id="salv" hidden><div class="in"><h2>Salvas</h2><p class="m">Guardadas só neste celular. Toque na fitinha para tirar.</p><div id="sl"></div></div></main>
+<main class="band" id="salv" hidden><div class="in"><h2>Salvas</h2><p class="m">Guardadas só neste celular, por até 5 dias depois de publicadas. Toque na fitinha para tirar.</p><div id="sl"></div></div></main>
 <main class="band" id="vid" hidden><div class="in">
  <h2>Vídeos</h2><p>Escolha notícias pelo botão de câmera e transforme em roteiro para YouTube e TikTok.</p>
  <h3>Notícias escolhidas</h3><div id="picks"></div>
@@ -148,13 +148,18 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 let picks=get('escolhidas',{}),proj=get('roteiros',[]);
 const pic=n=>{if(!/^https:\/\//.test(n.imagem||''))return null;const i=el('img','ph');i.alt='';i.loading='lazy';i.decoding='async';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();i.onload=()=>{const r=i.naturalWidth/i.naturalHeight;if(r<1.45||r>2.1)i.classList.add('toda')};i.src=n.imagem;return i};
-const pick=n=>{if(picks[n.id])delete picks[n.id];else if(Object.keys(picks).length>=5)return say('Escolha até 5 notícias por vez.');else picks[n.id]={area:n.area,titulo:n.titulo,resumo:n.resumo,fonte:n.fonte,url:n.url};put('escolhidas',picks);const k=Object.keys(picks).length;say(k?`${k} ${k>1?'notícias escolhidas':'notícia escolhida'} para vídeo. Veja na aba Vídeos.`:'');draw();drawVid()};
+const pick=n=>{if(picks[n.id])delete picks[n.id];else if(Object.keys(picks).length>=5)return say('Escolha até 5 notícias por vez.');else picks[n.id]={quando:n.quando,area:n.area,titulo:n.titulo,resumo:n.resumo,fonte:n.fonte,url:n.url};put('escolhidas',picks);const k=Object.keys(picks).length;say(k?`${k} ${k>1?'notícias escolhidas':'notícia escolhida'} para vídeo. Veja na aba Vídeos.`:'');draw();drawVid()};
 const link=n=>{const a=el('a','',n.titulo);if(/^https:\/\//.test(n.url)){a.href=n.url;a.target='_blank';a.rel='noopener'}a.onclick=()=>{read.add(n.id);try{localStorage.setItem('lidas',JSON.stringify([...read].slice(-400)))}catch{}setTimeout(draw,300)};return a};
 const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));p.append(parts.length?' · '+parts.join(' · '):'');return p};
 const say=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
 const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;try{localStorage.setItem('salvas',JSON.stringify(salvas))}catch{say('Não consegui salvar neste aparelho.')}draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v,c);return w};
 let limite=25;
 const cartao=(n,comDia)=>{const a=el('article',read.has(n.id)?'read':''),b=el('div'),h=el('h4'),f=pic(n);if(f)a.append(f);h.append(link(n));b.append(h);if(n.resumo)b.append(el('p','',n.resumo));b.append(meta(n,comDia));a.append(b,acts(n));return a};
+// prazo de 5 dias: as mais antigas saem de tudo, inclusive das salvas e das escolhidas para vídeo
+const recente=n=>Date.now()-new Date(n.quando)<5*864e5;
+function descartar(){
+ let a=0,b=0;for(const i in salvas)if(!recente(salvas[i])){delete salvas[i];a++}for(const i in picks)if(picks[i].quando&&!recente(picks[i])){delete picks[i];b++}
+ if(a)put('salvas',salvas);if(b){put('escolhidas',picks);drawVid()}}
 function drawSalvas(){
  const out=[];for(const a in TEMAS){const l=Object.values(salvas).filter(n=>n.area===a).sort((x,y)=>x.quando<y.quando?1:-1);if(l.length)out.push(el('h3','day',NOME[a]),...l.map(n=>cartao(n,true)))}
  if(!out.length)out.push(el('p','empty','Nenhuma ainda. Na aba Notícias, toque na fitinha ao lado da notícia.'));$('sl').replaceChildren(...out)}
@@ -259,7 +264,7 @@ async function escrever(chave,grupo,curto,k){
 drawVid();
 let velho=0;
 let buscando=false,espera=null,marca='';
-const mostrar=d=>{espera=null;$('novas').hidden=true;todas=d.noticias;for(const n of todas)if(salvas[n.id])salvas[n.id]=n;const a=new Date(d.atualizado);
+const mostrar=d=>{espera=null;$('novas').hidden=true;todas=d.noticias.filter(recente);for(const n of todas)if(salvas[n.id])salvas[n.id]=n;descartar();const a=new Date(d.atualizado);
  for(const t in TEMAS){const top=todas.filter(n=>n.area===t&&Date.now()-new Date(n.quando)<864e5).sort((x,y)=>y.peso-x.peso)[0];if(top)top.destaque=true}
  news=todas.filter(n=>n.area===area);$('when').textContent=`Atualizado ${dayName(day(a)).toLowerCase()} às ${hour(a)}`;loaded=true;draw()};
 // busca sozinho: ao abrir, ao voltar para o app, quando a internet volta e a cada 5 minutos
