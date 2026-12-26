@@ -120,6 +120,8 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
  <label class="b1 arq" for="arq">Escolher imagem da galeria</label><input id="arq" type="file" accept="image/*">
  <div id="aj" hidden><label for="esc">Escurecer a imagem</label><input id="esc" type="range" min="0" max="85"><label for="pos">Subir ou descer a imagem</label><input id="pos" type="range" min="0" max="100"></div>
  <p id="dm" role="status"></p><div class="row"><button class="b2" id="orig" hidden>Voltar à cor original</button><button class="b1" id="fim">Pronto</button></div></dialog>
+<dialog id="perg" aria-labelledby="pt"><h2 id="pt">Criar o roteiro agora?</h2><p id="pn"></p><p class="m" id="pc"></p>
+ <div class="row"><button class="b1" id="p-sim">Sim, criar roteiro</button><button class="b2" id="p-nao">Escolher mais notícias</button></div></dialog>
 <dialog id="cfg" aria-labelledby="ct"><h2 id="ct">Configurações</h2>
  <label for="dias">Mostrar notícias dos últimos</label><select id="dias"></select>
  <p class="m" id="dn"></p><p class="m">Vale para as três abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
@@ -153,7 +155,11 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 let picks=get('escolhidas',{}),proj=get('roteiros',[]);
 const pic=n=>{if(!/^https:\/\//.test(n.imagem||''))return null;const i=el('img','ph');i.alt='';i.loading='lazy';i.decoding='async';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();i.onload=()=>{const r=i.naturalWidth/i.naturalHeight;if(r<1.45||r>2.1)i.classList.add('toda')};i.src=n.imagem;return i};
-const pick=n=>{if(picks[n.id])delete picks[n.id];else if(Object.keys(picks).length>=5)return say('Escolha até 5 notícias por vez.');else picks[n.id]={quando:n.quando,area:n.area,titulo:n.titulo,resumo:n.resumo,fonte:n.fonte,url:n.url};put('escolhidas',picks);const k=Object.keys(picks).length;say(k?`${k} ${k>1?'notícias escolhidas':'notícia escolhida'} para vídeo. Veja na aba Vídeos.`:'');draw();drawVid()};
+const pick=n=>{const nova=!picks[n.id];if(picks[n.id])delete picks[n.id];else if(Object.keys(picks).length>=5)return say('Escolha até 5 notícias por vez.');else picks[n.id]={quando:n.quando,area:n.area,titulo:n.titulo,resumo:n.resumo,fonte:n.fonte,url:n.url};put('escolhidas',picks);const k=Object.keys(picks).length;say('');draw();drawVid();if(!nova)return;
+ $('pn').textContent=n.titulo;$('pc').textContent=k===1?'1 notícia escolhida.':k<5?`${k} notícias escolhidas. Dá para fazer um vídeo só ou um para cada.`:'5 notícias escolhidas, que é o máximo por vez.';
+ $('p-nao').textContent=k<5?'Escolher mais notícias':'Agora não';$('perg').showModal()};
+$('p-nao').onclick=()=>$('perg').close();$('perg').onclick=e=>{if(e.target===$('perg'))$('perg').close()};
+$('p-sim').onclick=()=>{$('perg').close();secao('v')};
 const link=n=>{const a=el('a','',n.titulo);if(/^https:\/\//.test(n.url)){a.href=n.url;a.target='_blank';a.rel='noopener'}a.onclick=()=>{read.add(n.id);try{localStorage.setItem('lidas',JSON.stringify([...read].slice(-400)))}catch{}setTimeout(draw,300)};return a};
 const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));p.append(parts.length?' · '+parts.join(' · '):'');return p};
 const say=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
