@@ -94,11 +94,11 @@ details>:not(summary){margin-left:14px!important;margin-right:14px!important}
 fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px 0 0}legend{font-weight:700;float:left;width:100%;margin-bottom:4px}legend+*{clear:both}
 .tms{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.tms button{background:none;border:1px solid var(--soft);padding:0 14px;font-size:15px}.tms button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #cfg p.m{margin:10px 0 0!important}
-#dias,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
+#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
 #av p.m{margin:6px 0 10px!important}.hr{display:flex;align-items:center;gap:10px}.hr label{margin:0!important;flex:none}.hr select{width:auto;flex:1}
 .empty{padding-block:40px;color:var(--soft)}
 /* tema turquesa: escuro, com um detalhe só de cor */
-:root[data-tema=turquesa]{color-scheme:dark;--bg:#141416;--ink:#f5f5f6;--soft:#a8a8af;--line:#303035;--chip:#26262a;--red:#25d3d0;--dst:#25d3d0;--dstx:#06201f;--hd:#1c1c20;--ac:#25d3d0}
+:root[data-tema=turquesa]{--bg:#141416;--ink:#f5f5f6;--soft:#a8a8af;--line:#303035;--chip:#26262a;--red:#25d3d0;--dst:#25d3d0;--dstx:#06201f;--hd:#1c1c20;--ac:#25d3d0}
 [data-tema=turquesa] .b1,[data-tema=turquesa] .chips button[aria-pressed=true],[data-tema=turquesa] .tms button[aria-pressed=true]{background:var(--ac);color:#06201f}
 [data-tema=turquesa] #areas button[aria-pressed=true]{color:var(--ac);box-shadow:inset 0 -4px var(--ac)}
 [data-tema=turquesa] #bar{background:#0c0c0e;border-top:1px solid var(--line)}
@@ -109,22 +109,23 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 [data-tema=turquesa] dialog{background:#1f1f23}
 [data-tema=turquesa] :is(.lig input,dialog input[type=range]){accent-color:var(--ac)}
 /* tema azul: branco, dois tons de azul em degradê e preto */
-:root[data-tema=azul]{color-scheme:light;--bg:#f7f5ef;--ink:#0b0d14;--soft:#5a606c;--line:#dedbd2;--chip:#eae7de;--red:#0878a4;--dst:#8fd0f3;--dstx:#0b0d14;--gr:linear-gradient(100deg,#7ad9e6,#a3d8f7 55%,#8cc5f7)}
-[data-tema=azul] header:not(:has(#arte:not([hidden]))){background:linear-gradient(#d3f0f8,var(--bg) 260px);color:var(--ink)}
+:root[data-tema=azul]{--bg:light-dark(#f7f5ef,#000);--ink:light-dark(#0b0d14,#f3f4f6);--soft:light-dark(#5a606c,#a6acb7);--line:light-dark(#dedbd2,#2b2d33);--chip:light-dark(#eae7de,#1d1f24);--red:light-dark(#0878a4,#7ad9e6);--dst:#8fd0f3;--dstx:#0b0d14;--gr:linear-gradient(100deg,#7ad9e6,#a3d8f7 55%,#8cc5f7)}
+[data-tema=azul] header:not(:has(#arte:not([hidden]))){background:linear-gradient(light-dark(#d3f0f8,#0c2b3a),var(--bg) 260px);color:var(--ink)}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) :is(h1,h2,h2 a,#lead p,#lead .m b,#areas button[aria-pressed=true],.sv){color:var(--ink)}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) :is(#when,#lead .m,#areas button[aria-pressed=false]){color:var(--soft)!important}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) :is(.top,#areas){text-shadow:none}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) #lead .sv[aria-pressed=true]{color:var(--red)}
-[data-tema=azul] header:not(:has(#arte:not([hidden]))) .tb button{background:#ffffffb3;color:var(--ink)}
-[data-tema=azul] header:not(:has(#arte:not([hidden]))) #areas{border-color:#0b0d1424}
+[data-tema=azul] header:not(:has(#arte:not([hidden]))) .tb button{background:light-dark(#ffffffb3,#ffffff1f);color:var(--ink)}
+[data-tema=azul] header:not(:has(#arte:not([hidden]))) #areas{border-color:light-dark(#0b0d1424,#ffffff2e)}
 [data-tema=azul] header:not(:has(#arte:not([hidden]))) #areas button[aria-pressed=true]{box-shadow:inset 0 -4px var(--ink)}
 [data-tema=azul] header:has(#arte:not([hidden])){--hd:#0b0d14}
-[data-tema=azul] :is(#game,summary){background:var(--gr)}[data-tema=azul] #game{color:var(--ink);border:0}
-[data-tema=azul] .b1{background:var(--ink);color:#fbfaf6}
-[data-tema=azul] :is(.chips,.tms) button[aria-pressed=true]{background:var(--gr);color:var(--ink)}
-[data-tema=azul] #bar{background:#fbfaf6;border-top:1px solid var(--line)}[data-tema=azul] #bar button{color:#646a75}
+[data-tema=azul] :is(#game,summary){background:var(--gr)}[data-tema=azul] #game{color:#0b0d14;border:0}
+[data-tema=azul] .b1{background:var(--ink);color:light-dark(#fbfaf6,#0b0d14)}
+[data-tema=azul] :is(.chips,.tms) button[aria-pressed=true]{background:var(--gr);color:#0b0d14}
+[data-tema=azul] dialog{background:light-dark(#f7f5ef,#15161a)}
+[data-tema=azul] #bar{background:light-dark(#fbfaf6,#08090b);border-top:1px solid var(--line)}[data-tema=azul] #bar button{color:light-dark(#646a75,#9aa0ab)}
 [data-tema=azul] #bar button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 4px #6fcbe8}
-[data-tema=azul] #kd{--dst:#d8d4c9}[data-tema=azul] #kd summary{background:#e4e0d6}
+[data-tema=azul] #kd{--dst:light-dark(#d8d4c9,#34363d);--dstx:var(--ink)}[data-tema=azul] #kd summary{background:light-dark(#e4e0d6,#26282e)}
 [data-tema=azul] :is(.ph,button,.b1,details,dialog){border-radius:12px}[data-tema=azul] #bar button,[data-tema=azul] #areas button{border-radius:0}
 </style>
 </head><body>
@@ -171,8 +172,9 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
  <div class="row"><button class="b1" id="p-sim">Sim, criar roteiro</button><button class="b2" id="p-nao">Escolher mais notícias</button></div></dialog>
 <dialog id="cfg" aria-labelledby="ct"><h2 id="ct">Configurações</h2>
  <label for="dias">Mostrar notícias dos últimos</label><select id="dias"></select>
- <p class="m" id="dn"></p><p class="m">Vale para as três abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
- <label for="tema">Cores do app</label><select id="tema"><option value="azul">Azul claro, off-white e preto</option><option value="turquesa">Escuro com turquesa</option><option value="original">Originais: uma cor para cada aba</option></select>
+ <p class="m" id="dn"></p><p class="m">Vale para todas as abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
+ <label for="luz">Modo</label><select id="luz"><option value="claro">Claro</option><option value="escuro">Escuro</option><option value="auto">Igual ao celular</option></select><p class="m" id="luz-n" hidden>O tema com turquesa já é sempre escuro.</p>
+ <label for="tema">Cores do app</label><select id="tema"><option value="azul">Dois tons de azul</option><option value="turquesa">Escuro com turquesa</option><option value="original">Originais: uma cor para cada aba</option></select>
  <div class="row"><button class="b1" id="c-ok">Pronto</button></div></dialog>
 <dialog id="av" aria-labelledby="at"><h2 id="at">Notificações</h2><p id="ai"></p>
  <label class="lig"><span>Receber notificações</span><input type="checkbox" id="a-on"></label>
@@ -227,7 +229,9 @@ const DIAS=[1,2,3,5,7,10,15],MAX=15;let dias=get('dias',5);if(!DIAS.includes(dia
 const ate=(n,d)=>Date.now()-new Date(n.quando)<d*864e5,recente=n=>ate(n,dias);
 let baixadas=[];const filtrar=()=>{todas=baixadas.filter(recente);news=todas.filter(n=>n.area===area);
  for(const n of todas)delete n.destaque;for(const t in TEMAS){const top=todas.filter(n=>n.area===t&&ate(n,1)).sort((x,y)=>y.peso-x.peso)[0];if(top)top.destaque=true}};
-let tema=get('tema','azul');const pintar=()=>{document.documentElement.dataset.tema=tema;$('tema').value=tema};pintar();$('tema').onchange=()=>{tema=$('tema').value;put('tema',tema);pintar()};
+let tema=get('tema','azul');let luz=get('luz','claro');const noite=matchMedia('(prefers-color-scheme:dark)'),escuro=()=>tema==='turquesa'||luz==='escuro'||luz==='auto'&&noite.matches;
+const pintar=()=>{const r=document.documentElement.dataset;r.tema=tema;r.theme=escuro()?'dark':'light';$('tema').value=tema;$('luz').value=luz;$('luz').disabled=tema==='turquesa';$('luz-n').hidden=tema!=='turquesa'};pintar();
+noite.addEventListener('change',pintar);$('luz').onchange=()=>{luz=$('luz').value;put('luz',luz);pintar();drawVid()};$('tema').onchange=()=>{tema=$('tema').value;put('tema',tema);pintar()};
 $('dias').append(...DIAS.map(d=>{const o=el('option','',d>1?`${d} dias`:'1 dia');o.value=d;return o}));
 const contaDias=()=>{$('dn').textContent=loaded?todas.length===1?'1 notícia aparece com esse prazo.':`${todas.length} notícias aparecem com esse prazo.`:''};
 $('eng').onclick=()=>{$('dias').value=dias;contaDias();$('cfg').showModal()};$('c-ok').onclick=()=>$('cfg').close();$('cfg').onclick=e=>{if(e.target===$('cfg'))$('cfg').close()};
@@ -305,7 +309,7 @@ const separado=()=>Object.keys(picks).length>1&&document.querySelector('[name=mo
 const botao=()=>{$('mk').textContent=separado()?`Criar ${Object.keys(picks).length} roteiros`:'Criar roteiro'};
 document.querySelectorAll('[name=modo]').forEach(i=>i.onchange=botao);
 // o estúdio abre no navegador do celular, que consegue salvar as imagens na galeria
-const estudio=p=>{const b=new TextEncoder().encode(JSON.stringify({t:p.titulo,k:p.capa,a:p.area||'',f:p.formato,b:p.buscas,c:p.cenas.filter(c=>c.tela).map(c=>({t:c.tela}))}));let t='';for(const x of b)t+=String.fromCharCode(x);
+const estudio=p=>{const b=new TextEncoder().encode(JSON.stringify({n:escuro()?1:0,t:p.titulo,k:p.capa,a:p.area||'',f:p.formato,b:p.buscas,c:p.cenas.filter(c=>c.tela).map(c=>({t:c.tela}))}));let t='';for(const x of b)t+=String.fromCharCode(x);
  const u=new URL('estudio.html',location.href);u.hash=btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return window.NextNewsApp?u.href.replace(/^https:/,'http:'):u.href};
 function drawVid(){
  const ks=Object.entries(picks);
