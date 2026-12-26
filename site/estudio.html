@@ -16,6 +16,7 @@ input[type=text],input[type=search]{width:100%;min-height:46px;border:1px solid 
 #res button{padding:0;position:relative;aspect-ratio:1;overflow:hidden}#res img{width:100%;height:100%;object-fit:cover;display:block}
 #res button[aria-pressed=true]{outline:4px solid #0878a4;outline-offset:-4px}#res b{position:absolute;top:6px;right:6px;background:#0878a4;color:#fff;border-radius:20px;width:28px;height:28px;display:grid;place-items:center;font-size:14px}
 .lig{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;font-weight:600}.lig input{width:24px;height:24px;accent-color:var(--ink)}
+#auto{font-weight:600;margin:14px 0 8px}select{width:100%;min-height:46px;border:1px solid var(--soft);border-radius:12px;background:transparent;color:inherit;font:inherit;padding:0 12px}option{color:#0b0d14;background:#fff}#tr{margin-top:28px;border-top:1px solid var(--line)}#tr summary{min-height:52px;display:flex;align-items:center;font-size:19px;font-weight:800;cursor:pointer}#tr summary::after{content:'+';margin-left:auto;font-size:26px}#tr[open] summary::after{content:'−'}
 #ims{display:grid;gap:18px;margin-top:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
 figure{margin:0}figure canvas{width:100%;display:block;border-radius:12px;background:#222}figcaption{font-weight:700;margin-bottom:6px}
 #fim{position:fixed;inset:auto 0 0;background:#fbfaf6;border-top:1px solid var(--line);padding:10px max(5vw,16px) calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center}#fim button{flex:1;max-width:400px}
@@ -23,17 +24,20 @@ figure{margin:0}figure canvas{width:100%;display:block;border-radius:12px;backgr
 </style></head><body><main>
 <h1>Capa e imagens</h1><p id="tit"></p>
 <section id="tudo">
-<h2>1. Escolha as fotos reais</h2>
-<p class="m">A busca mostra fotos com licença livre do Wikimedia Commons. Confira se a foto é mesmo da pessoa e do assunto da notícia antes de escolher.</p>
-<div class="row"><form id="fb"><input type="search" id="q" aria-label="Buscar fotos livres" placeholder="Nome do jogador, time ou jogo"><button class="pr">Buscar</button></form></div>
-<div class="row" id="sug"></div>
-<div class="row"><label class="bt" for="arq">Usar fotos da galeria</label><input id="arq" type="file" accept="image/*" multiple></div>
-<p class="m" id="dica" style="margin-top:10px" hidden></p><p id="msg" class="m" role="status" style="margin-top:10px"></p><div id="res"></div>
-<h2>2. Confira a capa e as cenas</h2>
+<p id="auto" role="status">Procurando as fotos do roteiro…</p>
+<p class="m">São fotos reais com licença livre, do Wikimedia Commons. Confira se é mesmo a pessoa, porque a foto pode ser antiga ou de outro time.</p>
+<p class="m" id="dica" hidden></p>
+<h2>Capa e cenas</h2>
 <label for="capa" class="m">Texto da capa</label><input type="text" id="capa" maxlength="60">
 <label class="lig"><span>Escrever o texto também nas cenas</span><input type="checkbox" id="txt"></label>
 <div id="ims"></div>
-<section id="cs" hidden><h2>3. Créditos das fotos</h2><p class="m">Cole na descrição do vídeo. A licença das fotos exige.</p><div id="cr"></div><div class="row"><button id="cc">Copiar créditos</button></div></section>
+<details id="tr"><summary>Trocar fotos por conta própria</summary>
+<label for="alvo" class="m">Usar a foto em</label><select id="alvo"></select>
+<div class="row"><form id="fb"><input type="search" id="q" aria-label="Buscar fotos livres" placeholder="Nome do jogador, time ou jogo"><button class="pr">Buscar</button></form></div>
+<div class="row" id="sug"></div>
+<div class="row"><label class="bt" for="arq">Usar fotos da galeria</label><input id="arq" type="file" accept="image/*" multiple></div>
+<p id="msg" class="m" role="status" style="margin-top:10px"></p><div id="res"></div></details>
+<section id="cs" hidden><h2>Créditos das fotos</h2><p class="m">Cole na descrição do vídeo. A licença das fotos exige.</p><div id="cr"></div><div class="row"><button id="cc">Copiar créditos</button></div></section>
 </section></main>
 <div id="fim"><button class="pr" id="bx">Baixar imagens</button><button id="sh" hidden>Compartilhar</button></div>
 <script>
@@ -44,16 +48,18 @@ if(d?.n)document.documentElement.dataset.n='';
 if(!d||!Array.isArray(d.c)||!d.c.length){$('tudo').hidden=$('fim').hidden=true;$('tit').textContent='Abra esta página pelo botão "Criar capa e imagens", dentro de um roteiro no Next News.'}else{
 const pe=d.f!=='16:9',W=pe?1080:1920,H=pe?1920:1080,COR={corinthians:['#0b0b0b','#ffffff'],anime:['#7c1040','#ffb3cd'],games:['#16237d','#63e6a1'],youtubers:['#3b1673','#ffd23f']}[d.a]||['#0b0d14','#8cc5f7'];
 $('tit').textContent=d.t;$('capa').value=String(d.k||d.t).slice(0,60);
-const fotos=[],corte={};let achadas=[];
+const escolha=[],corte={},mao=new Set;let achadas=[];// escolha[i] é a foto da imagem i; mao guarda as que a pessoa trocou
 // cortes: centro x, centro y e aproximação; a mesma foto rende cenas diferentes
 const CORTES=[[.5,.4,1],[.43,.36,1.25],[.57,.36,1.25],[.5,.32,1.6],[.5,.55,1.15]];
-const cenas=[{capa:true},...d.c.map(c=>({t:String(c.t||'')}))];
+const cenas=[{capa:true},...d.c.map(c=>({t:String(c.t||''),q:String(c.q||'').trim()}))];
+// quantas vezes a mesma foto já apareceu antes: muda o corte para não repetir a imagem
+const repete=i=>escolha.slice(0,i).filter(f=>f&&f.id===escolha[i].id).length;
 function linhas(g,t,max){const o=[];let l='';for(const w of t.split(/\s+/)){const n=l?l+' '+w:w;if(g.measureText(n).width>max&&l){o.push(l);l=w}else l=n}if(l)o.push(l);return o}
 function fundo(g){g.fillStyle=COR[0];g.fillRect(0,0,W,H);g.save();g.globalAlpha=.1;g.fillStyle=COR[1];for(let i=-2;i<9;i++){g.beginPath();const x=i*W/5;g.moveTo(x,H);g.lineTo(x+W/11,H);g.lineTo(x+W/11+H*.35,0);g.lineTo(x+H*.35,0);g.fill()}g.restore()}
 function pinta(cv,i){
  const g=cv.getContext('2d'),c=cenas[i];cv.width=W;cv.height=H;fundo(g);
- const f=fotos.length?fotos[i%fotos.length]:null;
- if(f){const [cx,cy,z]=CORTES[(Math.floor(i/fotos.length)+(corte[i]||0))%CORTES.length],e=Math.max(W/f.w,H/f.h)*z,sw=W/e,sh=H/e,x=Math.min(Math.max(f.w*cx-sw/2,0),f.w-sw),y=Math.min(Math.max(f.h*cy-sh/2,0),f.h-sh);g.imageSmoothingQuality='high';g.drawImage(f.img,x,y,sw,sh,0,0,W,H)}
+ const f=escolha[i]||null;
+ if(f){const [cx,cy,z]=CORTES[(repete(i)+(corte[i]||0))%CORTES.length],e=Math.max(W/f.w,H/f.h)*z,sw=W/e,sh=H/e,x=Math.min(Math.max(f.w*cx-sw/2,0),f.w-sw),y=Math.min(Math.max(f.h*cy-sh/2,0),f.h-sh);g.imageSmoothingQuality='high';g.drawImage(f.img,x,y,sw,sh,0,0,W,H)}
  const t=c.capa?$('capa').value.trim().toUpperCase():$('txt').checked||!f?c.t:'';if(!t)return;
  const m=W*.07,max=W-2*m-(pe?W*.06:0);let s=c.capa?W*(pe?.15:.1):W*(pe?.085:.055),l;
  for(;;s*=.94){g.font=`900 ${s}px Archivo,Arial`;g.fontStretch='condensed';l=linhas(g,t,max);if((l.length<=(c.capa?4:3)&&l.every(x=>g.measureText(x).width<=max))||s<30)break}
@@ -65,28 +71,60 @@ let prontas=[],vez=0;
 const montaArquivos=()=>{const v=++vez;prontas=[];$('bx').disabled=$('sh').disabled=true;clearTimeout(montaArquivos.t);montaArquivos.t=setTimeout(async()=>{const o=[];
  for(const [i,c] of [...document.querySelectorAll('#ims canvas')].entries()){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(v!==vez)return;if(b)o.push(new File([b],i?`cena-${String(i).padStart(2,'0')}.jpg`:'00-capa.jpg',{type:'image/jpeg'}))}
  prontas=o;$('bx').disabled=$('sh').disabled=false;$('bx').textContent=`Baixar ${o.length} imagens`;try{$('sh').hidden=!navigator.canShare?.({files:o})}catch{}},250)};
-function desenhar(){document.querySelectorAll('#ims figure').forEach((f,i)=>{pinta(f.querySelector('canvas'),i);f.querySelector('button').hidden=!fotos.length});
- const cr=[...new Set(fotos.filter(f=>f.cred).map(f=>f.cred))];$('cs').hidden=!cr.length;$('cr').textContent='Fotos (cortadas e com texto):\n'+cr.join('\n');montaArquivos()}
-$('ims').append(...cenas.map((c,i)=>{const f=el('figure'),b=el('button','Outro corte');b.style.marginTop='8px';b.onclick=()=>{corte[i]=(corte[i]||0)+1;pinta(f.querySelector('canvas'),i);montaArquivos()};f.append(el('figcaption',c.capa?'Capa':`Cena ${i}`),el('canvas'),b);return f}));
+function desenhar(){document.querySelectorAll('#ims figure').forEach((f,i)=>{pinta(f.querySelector('canvas'),i);const e=escolha[i],a=e&&assuntos.get(e.de);f.querySelector('.oc').hidden=!e;f.querySelector('.of').hidden=!(a?.fotos.length>1);f.querySelector('figcaption').textContent=(i?`Cena ${i}`:'Capa')+(e?.de?' · '+e.de:'')});
+ const cr=[...new Set(escolha.filter(f=>f?.cred).map(f=>f.cred))];$('cs').hidden=!cr.length;$('cr').textContent='Fotos (cortadas e com texto):\n'+cr.join('\n');montaArquivos()}
+$('ims').append(...cenas.map((c,i)=>{const f=el('figure'),b=el('button','Outro corte'),o=el('button','Outra foto'),e=el('button','Escolher'),w=el('div');w.className='row';b.className='oc';o.className='of';o.onclick=()=>outra(i,o);e.onclick=()=>{$('tr').open=true;$('alvo').value=i;if(escolha[i]?.de||c.q)buscar(escolha[i]?.de||c.q);$('tr').scrollIntoView({behavior:'smooth'})};w.append(o,b,e);b.onclick=()=>{corte[i]=(corte[i]||0)+1;pinta(f.querySelector('canvas'),i);montaArquivos()};f.append(el('figcaption',c.capa?'Capa':`Cena ${i}`),el('canvas'),w);return f}));
 const abre=(src,livre)=>new Promise((ok,no)=>{const i=new Image;if(livre)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=src});
-const lista=()=>$('res').replaceChildren(...achadas.map(a=>{const b=el('button'),i=el('img'),n=fotos.findIndex(f=>f.id===a.id);i.src=a.mini;i.alt=a.nome;i.loading='lazy';b.title=a.nome;b.append(i);b.setAttribute('aria-pressed',n>=0);if(n>=0)b.append(el('b',n+1));b.onclick=()=>escolhe(a);return b}));
-async function escolhe(a){const n=fotos.findIndex(f=>f.id===a.id);if(n>=0)fotos.splice(n,1);else{$('msg').textContent='Carregando a foto…';try{const i=await abre(a.grande,true);if(!fotos.some(f=>f.id===a.id))fotos.push({id:a.id,img:i,w:i.naturalWidth,h:i.naturalHeight,cred:a.cred});$('msg').textContent=`${fotos.length} ${fotos.length>1?'fotos escolhidas':'foto escolhida'}.`}catch{$('msg').textContent='Não consegui abrir essa foto. Tente outra.'}}lista();desenhar()}
+// carrega cada foto uma vez só
+const usadas=new Map,pega=async(a,de)=>{if(!usadas.has(a.id)){const i=await abre(a.grande,!a.local);usadas.set(a.id,{id:a.id,img:i,w:i.naturalWidth,h:i.naturalHeight,cred:a.cred})}return{...usadas.get(a.id),de}};
+const alvos=()=>$('alvo').value===''?cenas.map((_,i)=>i):[+$('alvo').value];
+const lista=()=>{const em=alvos();$('res').replaceChildren(...achadas.map(a=>{const b=el('button'),i=el('img');i.src=a.mini;i.alt=a.nome;i.loading='lazy';b.title=a.nome;b.append(i);b.setAttribute('aria-pressed',em.some(k=>escolha[k]?.id===a.id));b.onclick=()=>escolhe(a);return b}))};
+async function escolhe(a){$('msg').textContent='Carregando a foto…';try{const f=await pega(a,a.de);for(const i of alvos()){escolha[i]=f;mao.add(i)}$('msg').textContent=$('alvo').value===''?'Foto colocada na capa e em todas as cenas.':`Foto colocada ${$('alvo').value==='0'?'na capa':'na cena '+$('alvo').value}.`}catch{$('msg').textContent='Não consegui abrir essa foto. Tente outra.'}lista();desenhar()}
+async function outra(i,b){const a=assuntos.get(escolha[i].de);b.disabled=true;let k=a.fotos.findIndex(x=>x.id===escolha[i].id);for(let t=1;t<a.fotos.length;t++)try{escolha[i]=await pega(a.fotos[(k+t)%a.fotos.length],escolha[i].de);mao.add(i);break}catch{}b.disabled=false;desenhar()}
 const puro=h=>new DOMParser().parseFromString(h||'','text/html').body.textContent.replace(/\s+/g,' ').trim();
+const wiki=async(site,q)=>{const c=new AbortController,t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(`https://${site}/w/api.php?`+new URLSearchParams({action:'query',format:'json',origin:'*',...q}),{signal:c.signal});if(!r.ok)throw 0;return Object.values((await r.json()).query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0))}finally{clearTimeout(t)}};
+const commons=async(q,de)=>(await wiki('commons.wikimedia.org',{...q,prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:1920,iiextmetadatafilter:'Artist|LicenseShortName'})).map(p=>{const i=p.imageinfo?.[0];if(!i||i.width<1000||i.mime!=='image/jpeg'||!/^https:\/\/upload\.wikimedia\.org\//.test(i.thumburl||''))return null;const nome=p.title.replace(/^[^:]+:/,'').replace(/\.\w+$/,''),lic=puro(i.extmetadata?.LicenseShortName?.value);if(!lic)return null;
+ return{id:p.pageid,nome,de,grande:i.thumburl,mini:i.thumburl.replace(/\/1920px-/,'/330px-'),cred:`${nome}, por ${puro(i.extmetadata?.Artist?.value)||'autor na página'}, ${lic}, via Wikimedia Commons: https://commons.wikimedia.org/?curid=${p.pageid}`}}).filter(Boolean);
+const porTexto=(q,de)=>commons({generator:'search',gsrnamespace:6,gsrlimit:40,gsrsearch:q+' filemime:image/jpeg'},de);
+const semAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),palavras=t=>semAc(t).split(/[^a-z0-9]+/).filter(w=>w.length>2);
+// acha a pessoa ou o lugar na Wikipédia e pega só as fotos em que o Commons diz que aquilo aparece
+const assuntos=new Map;
+async function assunto(nome){const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}};let pag=null;
+ if(!alvo.length)return[];
+ for(const q of [...(d.a==='corinthians'?[nome+' futebol']:[]),nome]){const l=await wiki('pt.wikipedia.org',{generator:'search',gsrsearch:q,gsrlimit:5,prop:'pageprops|pageimages',piprop:'name',pilimit:5,ppprop:'wikibase_item|disambiguation'}).catch(()=>[]);
+  // o título precisa ter todas as palavras do nome, para não trocar uma pessoa por outra
+  pag=l.find(p=>p.pageprops?.wikibase_item&&!('disambiguation' in p.pageprops)&&alvo.every(w=>palavras(p.title).includes(w)));if(pag)break}
+ if(pag){const [capa,tem]=await Promise.all([pag.pageimage?commons({titles:'File:'+pag.pageimage},nome).catch(()=>[]):[],porTexto('haswbstatement:P180='+pag.pageprops.wikibase_item,nome).catch(()=>[])]);poe(capa);poe(tem)}
+ if(junta.length<3)poe((await porTexto(`"${nome}"`,nome).catch(()=>[])).filter(a=>alvo.every(w=>palavras(a.nome).includes(w))));
+ return junta.slice(0,30)}
+async function automatico(){
+ const nomes=[...new Set([...cenas.map(c=>c.q),...(Array.isArray(d.b)?d.b:[]).map(x=>String(x).trim())].filter(Boolean))].slice(0,8),reserva={corinthians:'Neo Química Arena',games:'Video game console',anime:'Akihabara',youtubers:'Podcast'}[d.a];
+ let fila=[...nomes];const busca=async()=>{for(let n;n=fila.shift();)assuntos.set(n,{fotos:await assunto(n).catch(()=>[])})};await Promise.all([busca(),busca(),busca()]);
+ let com=nomes.filter(n=>assuntos.get(n).fotos.length);const sem=nomes.filter(n=>!com.includes(n));
+ if(!com.length&&reserva){assuntos.set(reserva,{fotos:await assunto(reserva).catch(()=>[])});if(assuntos.get(reserva).fotos.length)com=[reserva]}
+ const ja=new Set;
+ // capa e cena 1 falam do assunto principal; cada cena recebe uma foto ainda não usada
+ for(let i=0;i<cenas.length&&com.length;i++){if(mao.has(i))continue;const q=i?cenas[i].q:cenas.slice(1).map(c=>c.q).find(n=>com.includes(n)),n=com.includes(q)?q:com[i%com.length],l=assuntos.get(n).fotos;
+  for(const a of [...l.filter(a=>!ja.has(a.id)),...l.filter(a=>ja.has(a.id))].slice(0,5))try{const f=await pega(a,n);if(mao.has(i))break;escolha[i]=f;ja.add(a.id);break}catch{}
+  $('auto').textContent=`Colocando as fotos… ${i+1} de ${cenas.length}`}
+ $('auto').textContent=escolha.some(Boolean)?`Pronto: coloquei fotos de ${com.join(', ')}.${sem.length?` Não achei foto livre de ${sem.join(', ')}.`:''}`:'Não achei foto livre para este roteiro. Use as da galeria, em "Trocar fotos por conta própria".';
+ desenhar()}
 async function buscar(q){q=q.trim();if(!q)return;$('q').value=q;$('msg').textContent='Buscando fotos…';
- try{const u='https://commons.wikimedia.org/w/api.php?'+new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrnamespace:6,gsrlimit:40,gsrsearch:q+' filemime:image/jpeg',prop:'imageinfo',iiprop:'url|size|extmetadata',iiurlwidth:1920,iiextmetadatafilter:'Artist|LicenseShortName'});
-  const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json(),https=x=>/^https:\/\/upload\.wikimedia\.org\//.test(x||'');
-  achadas=Object.values(j.query?.pages||{}).sort((a,b)=>a.index-b.index).map(p=>{const i=p.imageinfo?.[0];if(!i||i.width<1000||!https(i.thumburl))return null;const nome=p.title.replace(/^[^:]+:/,'').replace(/\.\w+$/,''),lic=puro(i.extmetadata?.LicenseShortName?.value);if(!lic)return null;
-   return{id:p.pageid,nome,grande:i.thumburl,mini:i.thumburl.replace(/\/1920px-/,'/330px-'),cred:`${nome}, por ${puro(i.extmetadata?.Artist?.value)||'autor na página'}, ${lic}, via Wikimedia Commons: https://commons.wikimedia.org/?curid=${p.pageid}`}}).filter(Boolean);
-  $('msg').textContent=achadas.length?`${achadas.length} fotos encontradas. Toque nas que quer usar, na ordem das cenas.`:'Nenhuma foto livre com esse nome. Tente outro nome ou use a galeria.'}catch{$('msg').textContent='A busca de fotos não respondeu. Tente de novo ou use a galeria.'}lista()}
+ try{const certo=assuntos.get(q)?.fotos||[];achadas=[...certo,...(await porTexto(q,q)).filter(a=>!certo.some(b=>b.id===a.id))];
+  if(!assuntos.has(q))assuntos.set(q,{fotos:achadas});
+  $('msg').textContent=achadas.length?`${achadas.length} fotos encontradas. Toque na que quer usar.`:'Nenhuma foto livre com esse nome. Tente outro nome ou use a galeria.'}catch{$('msg').textContent='A busca de fotos não respondeu. Tente de novo ou use a galeria.'}lista()}
+$('alvo').append(...[['','Capa e todas as cenas'],...cenas.map((c,i)=>[i,i?`Cena ${i}`:'Capa'])].map(([v,t])=>{const o=el('option',t);o.value=v;return o}));$('alvo').onchange=lista;
 if(d.a==='anime'||d.a==='games'){$('dica').hidden=false;$('dica').textContent=d.a==='anime'?'Imagem de personagem quase nunca tem licença livre. Para mostrar o anime, baixe o pôster ou a arte de divulgação do site oficial, confira as regras de uso e traga pela galeria.':'Imagem de jogo quase nunca tem licença livre. Para mostrar o jogo, baixe as imagens do kit de imprensa do site oficial, confira as regras de uso e traga pela galeria.'}
 $('fb').onsubmit=e=>{e.preventDefault();$('q').blur();buscar($('q').value)};
 const sug=[...new Set([...(Array.isArray(d.b)?d.b:[]),...({corinthians:['Corinthians','Neo Química Arena'],anime:['Akihabara','Anime convention'],games:['Nintendo Switch','PlayStation 5','Video game console'],youtubers:['Twitch streamer','Podcast studio']}[d.a]||[])].map(x=>String(x).trim()).filter(Boolean))].slice(0,6);
 $('sug').append(...sug.map(s=>{const b=el('button',s);b.onclick=()=>buscar(s);return b}));
-$('arq').onchange=async()=>{const l=[...$('arq').files];$('arq').value='';let k=0;for(const a of l)try{const i=await abre(URL.createObjectURL(a));fotos.push({id:'g'+Math.random(),img:i,w:i.naturalWidth,h:i.naturalHeight});k++}catch{}$('msg').textContent=k?`${k} da galeria. Use só fotos suas ou que você tem permissão para usar.`:'Não consegui abrir essas fotos.';lista();desenhar()};
+$('arq').onchange=async()=>{const l=[...$('arq').files];$('arq').value='';const n=[];for(const a of l)try{n.push(await pega({id:'g'+Math.random(),grande:URL.createObjectURL(a),local:true}))}catch{}
+ // várias fotos para todas as cenas: distribui na ordem
+ if(n.length)alvos().forEach((i,k)=>{escolha[i]=n[k%n.length];mao.add(i)});$('msg').textContent=n.length?`${n.length} da galeria. Use só fotos suas ou que você tem permissão para usar.`:'Não consegui abrir essas fotos.';lista();desenhar()};
 $('capa').oninput=()=>{pinta(document.querySelector('#ims canvas'),0);montaArquivos()};$('txt').onchange=desenhar;
 $('bx').onclick=async()=>{for(const f of prontas){const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);await new Promise(r=>setTimeout(r,500))}$('bx').textContent='Imagens baixadas'};
 $('sh').onclick=()=>navigator.share({files:prontas}).catch(()=>{});
 $('cc').onclick=async()=>{try{await navigator.clipboard.writeText($('cr').textContent);$('cc').textContent='Copiado'}catch{$('cc').textContent='Não copiou'}setTimeout(()=>$('cc').textContent='Copiar créditos',1500)};
-desenhar();document.fonts?.load('900 80px Archivo').then(desenhar).catch(()=>{});if(sug[0])buscar(sug[0])}
+desenhar();document.fonts?.load('900 80px Archivo').then(desenhar).catch(()=>{});automatico()}
 }
 </script></body></html>
