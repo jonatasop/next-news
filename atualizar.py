@@ -15,7 +15,7 @@ API = os.environ.get("GEMINI_URL", "https://generativelanguage.googleapis.com/v1
 AGORA = datetime.now(timezone.utc)
 PRAZO = timedelta(days=15)  # máximo que o app deixa escolher; o celular filtra pelo prazo de cada um
 
-# área, nome, endereço do feed, filtro (texto que precisa aparecer no título, resumo ou link; vazio = aceita tudo), país
+# área, nome, endereço do feed, filtro (um destes textos, separados por |, precisa aparecer no título, resumo ou link; vazio = aceita tudo), país
 FEEDS = [
     ("corinthians", "Meu Timão", "https://www.meutimao.com.br/feed", "", "Brasil"),
     ("corinthians", "Gazeta Esportiva", "https://www.gazetaesportiva.com/times/corinthians/feed/", "corinthians", "Brasil"),
@@ -27,6 +27,10 @@ FEEDS = [
     ("games", "Nintendo Blast", "https://www.nintendoblast.com.br/feeds/posts/default?alt=rss", "", "Brasil"),
     ("games", "Adrenaline", "https://www.adrenaline.com.br/feed/", "adrenaline.com.br/games/", "Brasil"),
     ("games", "Gematsu", "https://www.gematsu.com/feed", "", "Exterior"),
+    ("youtubers", "Portal Popline", "https://portalpopline.com.br/feed/", "youtuber|streamer|influenciador|influencer|tiktoker|podcast|twitch", "Brasil"),
+    ("youtubers", "Mais Esports", "https://maisesports.com.br/feed/", "streamer|youtuber|influenciador|twitch|gaules|loud|casimiro", "Brasil"),
+    ("youtubers", "Dexerto", "https://www.dexerto.com/feed/", "/youtube/|/twitch/|/tiktok/|/kick/|youtuber|streamer", "Exterior"),
+    ("youtubers", "Tubefilter", "https://www.tubefilter.com/feed/", "youtuber|streamer|mrbeast|twitch", "Exterior"),
 ]
 GDELT = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode({
     "query": "Corinthians (futebol OR football OR soccer OR calcio OR futbol OR Brasileirao)",
@@ -58,6 +62,12 @@ AREAS = {
         [("Ofertas", r"oferta|promo[çc]|desconto|gr[áa]tis|de gra[çc]a|game pass|ps plus"),
          ("Análises", r"an[áa]lise|review|impress[õo]es|preview"),
          ("Lançamentos", r"lan[çc]a|anunciad|announced|launch|trailer|release|chega|demo|early access|dlc")]),
+    "youtubers": ("YouTubers, streamers e influenciadores: novidades, momentos engraçados e polêmicas públicas. Não são relevantes: "
+        "morte, crime, saúde, vida íntima, boato sem fonte e qualquer assunto sobre menores de idade",
+        ["Engraçado", "Polêmicas", "Novidades", "Plataformas"], "Novidades",
+        [("Engraçado", r"engra[çc]ad|hil[áa]ri|meme|viraliz|funny|hilarious|viral|prank"),
+         ("Polêmicas", r"pol[êe]mic|cr[íi]tic|treta|banid|banned|backlash|controvers|respond|slams|drama"),
+         ("Plataformas", r"youtube (vai|muda|lan[çc]a|anuncia)|twitch (vai|muda)|monetiza|algorit|creator economy|platform")]),
 }
 BIBLIA = re.compile(r"\b(1|2|i|ii|first|second)\s+corinthians|corinthians\s+\d+\s*[:.]\s*\d", re.I)
 
@@ -163,7 +173,7 @@ def ler_feed(area, nome, url, filtro, pais):
             quando = quando if quando.tzinfo else quando.replace(tzinfo=timezone.utc)
         except (TypeError, ValueError):
             continue
-        if titulo and link.startswith("https://") and filtro in f"{titulo} {desc} {link}".lower():
+        if titulo and link.startswith("https://") and any(p in f"{titulo} {desc} {link}".lower() for p in filtro.split("|")):
             n = item(titulo, desc or corpo, link, nome, quando, pais, foto(i, bruto + (i.findtext("description") or "")), area)
             n["texto"] = (corpo or desc)[:2500]
             saida.append(n)

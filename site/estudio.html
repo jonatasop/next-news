@@ -40,7 +40,7 @@ figure{margin:0}figure canvas{width:100%;display:block;border-radius:12px;backgr
 const $=i=>document.getElementById(i),el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 let d=null;try{d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{}
 if(!d||!Array.isArray(d.c)||!d.c.length){$('tudo').hidden=$('fim').hidden=true;$('tit').textContent='Abra esta página pelo botão "Criar capa e imagens", dentro de um roteiro no Next News.'}else{
-const pe=d.f!=='16:9',W=pe?1080:1920,H=pe?1920:1080,COR={corinthians:['#0b0b0b','#ffffff'],anime:['#7c1040','#ffb3cd'],games:['#16237d','#63e6a1']}[d.a]||['#0b0d14','#8cc5f7'];
+const pe=d.f!=='16:9',W=pe?1080:1920,H=pe?1920:1080,COR={corinthians:['#0b0b0b','#ffffff'],anime:['#7c1040','#ffb3cd'],games:['#16237d','#63e6a1'],youtubers:['#3b1673','#ffd23f']}[d.a]||['#0b0d14','#8cc5f7'];
 $('tit').textContent=d.t;$('capa').value=String(d.k||d.t).slice(0,60);
 const fotos=[],corte={};let achadas=[];
 // cortes: centro x, centro y e aproximação; a mesma foto rende cenas diferentes
@@ -78,7 +78,7 @@ async function buscar(q){q=q.trim();if(!q)return;$('q').value=q;$('msg').textCon
   $('msg').textContent=achadas.length?`${achadas.length} fotos encontradas. Toque nas que quer usar, na ordem das cenas.`:'Nenhuma foto livre com esse nome. Tente outro nome ou use a galeria.'}catch{$('msg').textContent='A busca de fotos não respondeu. Tente de novo ou use a galeria.'}lista()}
 if(d.a==='anime'||d.a==='games'){$('dica').hidden=false;$('dica').textContent=d.a==='anime'?'Imagem de personagem quase nunca tem licença livre. Para mostrar o anime, baixe o pôster ou a arte de divulgação do site oficial, confira as regras de uso e traga pela galeria.':'Imagem de jogo quase nunca tem licença livre. Para mostrar o jogo, baixe as imagens do kit de imprensa do site oficial, confira as regras de uso e traga pela galeria.'}
 $('fb').onsubmit=e=>{e.preventDefault();$('q').blur();buscar($('q').value)};
-const sug=[...new Set([...(Array.isArray(d.b)?d.b:[]),...({corinthians:['Corinthians','Neo Química Arena'],anime:['Akihabara','Anime convention'],games:['Nintendo Switch','PlayStation 5','Video game console']}[d.a]||[])].map(x=>String(x).trim()).filter(Boolean))].slice(0,6);
+const sug=[...new Set([...(Array.isArray(d.b)?d.b:[]),...({corinthians:['Corinthians','Neo Química Arena'],anime:['Akihabara','Anime convention'],games:['Nintendo Switch','PlayStation 5','Video game console'],youtubers:['Twitch streamer','Podcast studio']}[d.a]||[])].map(x=>String(x).trim()).filter(Boolean))].slice(0,6);
 $('sug').append(...sug.map(s=>{const b=el('button',s);b.onclick=()=>buscar(s);return b}));
 $('arq').onchange=async()=>{const l=[...$('arq').files];$('arq').value='';let k=0;for(const a of l)try{const i=await abre(URL.createObjectURL(a));fotos.push({id:'g'+Math.random(),img:i,w:i.naturalWidth,h:i.naturalHeight});k++}catch{}$('msg').textContent=k?`${k} da galeria. Use só fotos suas ou que você tem permissão para usar.`:'Não consegui abrir essas fotos.';lista();desenhar()};
 $('capa').oninput=()=>{pinta(document.querySelector('#ims canvas'),0);montaArquivos()};$('txt').onchange=desenhar;
