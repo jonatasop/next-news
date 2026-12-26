@@ -96,7 +96,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 .tms{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.tms button{background:none;border:1px solid var(--soft);padding:0 14px;font-size:15px}.tms button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #cfg p.m{margin:10px 0 0!important}
 #fy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#fy label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
-#f-reg,#f-con,#f-ord,#f-lib,#m-parte,#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
+#f-reg,#f-con,#f-ord,#f-tam,#f-lib,#m-parte,#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
 #av p.m{margin:6px 0 10px!important}.hr{display:flex;align-items:center;gap:10px}.hr label{margin:0!important;flex:none}.hr select{width:auto;flex:1}
 .empty{padding-block:40px;color:var(--soft)}
 /* tema turquesa: escuro, com um detalhe só de cor */
@@ -145,7 +145,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 <nav class="band" id="nav"><div class="in chips" id="chips"></div></nav>
 <main class="band" id="feed"><div class="in">
  <input id="q" type="search" placeholder="Buscar jogador, assunto ou site" aria-label="Buscar notícias">
- <div id="fy" hidden><div><label for="f-reg">Região</label><select id="f-reg"></select></div><div><label for="f-con">Tipo de conteúdo</label><select id="f-con"></select></div><div><label for="f-ord">Ordem</label><select id="f-ord"><option value="">Mais recentes</option><option value="v">Mais vistos</option></select></div><div><label for="f-lib">Cortes</label><select id="f-lib"><option value="">Todos os canais</option><option value="s">Só liberados</option></select></div></div>
+ <div id="fy" hidden><div><label for="f-reg">Região</label><select id="f-reg"></select></div><div><label for="f-con">Tipo de conteúdo</label><select id="f-con"></select></div><div><label for="f-tam">Formato</label><select id="f-tam"><option value="v">Vídeos e lives</option><option value="s">Shorts</option><option value="">Tudo</option></select></div><div><label for="f-ord">Ordem</label><select id="f-ord"><option value="">Mais recentes</option><option value="v">Mais vistos</option></select></div><div><label for="f-lib">Cortes</label><select id="f-lib"><option value="">Todos os canais</option><option value="s">Só liberados</option></select></div></div>
  <div id="list"></div><button id="mais" class="b2" hidden>Ver mais</button>
 </div></main>
 <main class="band" id="salv" hidden><div class="in"><h2>Salvas</h2><p class="m">Guardadas só neste celular, pelo prazo escolhido nas configurações. Toque na fitinha para tirar.</p><div id="sl"></div></div></main>
@@ -224,12 +224,12 @@ const say=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
 const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;try{localStorage.setItem('salvas',JSON.stringify(salvas))}catch{say('Não consegui salvar neste aparelho.')}draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v);if(!n.video)w.append(c);return w};
 const momBt=n=>{const d=el('div','mom'),b=el('button','b1','Achar momentos');b.onclick=()=>momentos(n);d.append(b,el('span',liberado(n.fonte)?'ok':'m',liberado(n.fonte)?'Tem regra de cortes':'Sem liberação de cortes'));return d};
 // filtros da aba YouTubers: só aparecem as opções que têm alguma notícia ou criador
-const fy={regiao:'',conteudo:'',ordem:'',lib:''};
-const passa=n=>area!=='youtubers'||(!fy.regiao||(n.regiao||'Outras')===fy.regiao)&&(!fy.conteudo||(n.conteudo||'Outros')===fy.conteudo)&&(!fy.lib||!n.video||liberado(n.fonte));
+const fy={regiao:'',conteudo:'',ordem:'',lib:'',tam:'v'};
+const passa=n=>area!=='youtubers'||(!fy.regiao||(n.regiao||'Outras')===fy.regiao)&&(!fy.conteudo||(n.conteudo||'Outros')===fy.conteudo)&&(!n.video||!fy.lib||liberado(n.fonte))&&(!n.video||!fy.tam||(fy.tam==='s')===!!n.short);
 function filtrosY(){$('fy').hidden=area!=='youtubers';if(area!=='youtubers')return;const base=tab==='Liberados'?(livres||[]).filter(c=>!c.ate||c.ate>=day(new Date)):news;
  for(const [i,k,t,v] of [['f-reg','regiao','Todas','Outras'],['f-con','conteudo','Todos','Outros']]){const q={};for(const n of base){const x=n[k]||v;q[x]=(q[x]||0)+1}if(fy[k]&&!q[fy[k]])q[fy[k]]=0;
   const o=[['',t],...Object.entries(q).sort((a,b)=>(a[0]===v)-(b[0]===v)||b[1]-a[1]).map(([x,n])=>[x,`${x} (${n})`])];$(i).replaceChildren(...o.map(([x,r])=>{const e=el('option','',r);e.value=x;return e}));$(i).value=fy[k]}}
-$('f-ord').onchange=()=>{fy.ordem=$('f-ord').value;limite=25;draw()};$('f-lib').onchange=()=>{fy.lib=$('f-lib').value;limite=25;draw()};
+$('f-tam').onchange=()=>{fy.tam=$('f-tam').value;limite=25;draw()};$('f-ord').onchange=()=>{fy.ordem=$('f-ord').value;limite=25;draw()};$('f-lib').onchange=()=>{fy.lib=$('f-lib').value;limite=25;draw()};
 $('f-reg').onchange=()=>{fy.regiao=$('f-reg').value;limite=25;draw()};$('f-con').onchange=()=>{fy.conteudo=$('f-con').value;limite=25;draw()};
 let livres=null;fetch('cortes.json',{cache:'no-cache'}).then(r=>r.json()).then(l=>{livres=l;if(tab==='Liberados')draw();drawComp()}).catch(()=>{});
 const dm=d=>d.split('-').reverse().slice(0,2).join('/');
