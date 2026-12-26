@@ -126,7 +126,9 @@ def foto_da_pagina(url):
     return ""
 
 
-TRAILER = re.compile(r"trailer|teaser|\bpv\b|promo|gameplay|an[úu]ncio|announce|reveal|launch|opening|v[íi]deo oficial|予告|ティザー", re.I)
+TRAILER = re.compile(r"trailer|teaser|\bpv\b|promo|gameplay|an[úu]ncio|announce|reveal|launch|v[íi]deo oficial|予告|ティザー", re.I)
+
+MUSICA = re.compile(r"music video|\bmv\b|opening|ending|lyric|soundtrack", re.I)
 
 
 def achar_trailer(n):
@@ -145,7 +147,7 @@ def achar_trailer(n):
             continue
         t = str(d.get("title", ""))
         # precisa ser trailer e falar da mesma obra: a página também mostra vídeos de outras matérias
-        if TRAILER.search(t) and nomes & set(re.findall(r"\w{4,}", t.lower())):
+        if TRAILER.search(t) and not MUSICA.search(t) and nomes & set(re.findall(r"\w{4,}", t.lower())):
             return {"id": v, "titulo": t[:150], "canal": str(d.get("author_name", ""))[:80]}
     return {}
 
@@ -348,6 +350,9 @@ def main():
             por_site.setdefault(n["fonte"], []).append(n["largura"])
         for f, t in por_site.items():
             print(f"Fotos {f}: menor {min(t)}, maior {max(t)}, sem foto {sum(0 <= x < 300 for x in t)} de {len(t)}")
+    for n in todas.values():
+        if MUSICA.search((n.get("trailer") or {}).get("titulo", "")):
+            n["trailer"] = {}
     ver = sorted((n for n in todas.values() if n["area"] in ("anime", "games") and "trailer" not in n), key=lambda n: n["quando"], reverse=True)[:80]
     with ThreadPoolExecutor(6) as grupo:
         for n, t in zip(ver, grupo.map(achar_trailer, ver)):
