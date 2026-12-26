@@ -1,0 +1,29 @@
+name: Gerar APK
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.11.1" }
+      - name: Montar
+        working-directory: android
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_SENHA: ${{ secrets.KEYSTORE_SENHA }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/chave.jks"; export KEYSTORE_ARQUIVO="$RUNNER_TEMP/chave.jks"
+          else echo "::warning::Sem chave fixa: para atualizar o app depois, sera preciso desinstalar antes."; fi
+          DONO=$(echo "$GITHUB_REPOSITORY_OWNER" | tr A-Z a-z)
+          gradle --no-daemon assembleRelease -Psite="https://$DONO.github.io/${GITHUB_REPOSITORY#*/}/" -Pversao="$GITHUB_RUN_NUMBER"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/next-news.apk"
+      - name: Publicar para baixar
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "v1.$GITHUB_RUN_NUMBER" "$RUNNER_TEMP/next-news.apk" --title "Next News 1.$GITHUB_RUN_NUMBER" --notes "Abra este arquivo no Android para instalar."

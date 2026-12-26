@@ -1,0 +1,19 @@
+plugins { id "com.android.application" }
+def site = project.findProperty("site") ?: "https://exemplo.github.io/next-news/"
+def chave = System.getenv("KEYSTORE_ARQUIVO")
+android {
+    namespace "br.nextnews.app"
+    compileSdk 35
+    defaultConfig {
+        applicationId "br.nextnews.app"
+        minSdk 26
+        targetSdk 34
+        versionCode((project.findProperty("versao") ?: "1") as int)
+        versionName "1." + versionCode
+        buildConfigField "String", "SITE", "\"" + site + "\""
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    signingConfigs { if (chave) { fixa { storeFile file(chave); storePassword System.getenv("KEYSTORE_SENHA"); keyAlias "nextnews"; keyPassword System.getenv("KEYSTORE_SENHA") } } }
+    buildTypes { release { signingConfig chave ? signingConfigs.fixa : signingConfigs.debug } }
+}
