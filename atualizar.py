@@ -13,7 +13,7 @@ MODELOS = ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-la
 LOTE = 8
 API = os.environ.get("GEMINI_URL", "https://generativelanguage.googleapis.com/v1beta/models")
 AGORA = datetime.now(timezone.utc)
-PRAZO = timedelta(days=5)  # notícia mais antiga que isso não entra e sai da lista
+PRAZO = timedelta(days=15)  # máximo que o app deixa escolher; o celular filtra pelo prazo de cada um
 
 # área, nome, endereço do feed, filtro (texto que precisa aparecer no título, resumo ou link; vazio = aceita tudo), país
 FEEDS = [
