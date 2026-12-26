@@ -308,26 +308,6 @@ def gemini(area, lote):
     return None
 
 
-def ver_pesquisa():
-    """O app usa a pesquisa do Google no Gemini; aqui conferimos, uma vez por dia, qual modelo a libera nesta chave."""
-    arq = ARQ.with_name("pesquisa.json")
-    if arq.exists() and json.loads(arq.read_text("utf-8")).get("dia") == AGORA.strftime("%Y-%m-%d"):
-        return
-    corpo = json.dumps({"contents": [{"parts": [{"text": "Pesquise no Google: quem é o técnico atual do Corinthians? Responda em uma frase."}]}], "tools": [{"google_search": {}}]}).encode()
-    bom = []
-    for m in ("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"):
-        try:
-            r = urllib.request.Request(f"{API}/{m}:generateContent", data=corpo, headers={"Content-Type": "application/json", "x-goog-api-key": CHAVE})
-            with urllib.request.urlopen(r, timeout=60) as f:
-                g = json.load(f)["candidates"][0].get("groundingMetadata", {})
-            print(f"Pesquisa {m}: {len(g.get('groundingChunks', []))} fontes")
-            if g.get("groundingChunks"):
-                bom.append(m); break
-        except Exception as e:
-            print(f"Pesquisa {m}: {type(e).__name__} {getattr(e, 'code', '')}")
-    arq.write_text(json.dumps({"dia": AGORA.strftime("%Y-%m-%d"), "modelos": bom}), "utf-8")
-
-
 def main():
     try:
         velho = json.loads(ARQ.read_text("utf-8"))
@@ -405,8 +385,6 @@ def main():
                 if x.get("obra"):
                     n["obra"] = str(x["obra"])[:80]
                 n["ia"] = True; n.pop("texto")
-    if CHAVE and "TESTE_FONTES" not in os.environ:
-        ver_pesquisa()
     recentes = sorted((n for n in todas.values() if n["quando"] > limite), key=lambda n: n["quando"], reverse=True)
     lista = [n for area in AREAS for n in [x for x in recentes if x["area"] == area][:250]]
     lista.sort(key=lambda n: n["quando"], reverse=True)
