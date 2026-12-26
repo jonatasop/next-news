@@ -196,6 +196,9 @@ def ler_feed(area, nome, url, filtro, pais):
     return saida
 
 
+APOSTA = re.compile(r"p[ôo]ker|\bbsop\b|cash game|cassino|casino|\bbets?\b|tigrinho|aposta", re.I)
+
+
 def ler_canal(codigo, nome, palavra, regiao, conteudo):
     """Últimos vídeos do canal pelo feed público do YouTube."""
     if codigo not in IDS:
@@ -213,9 +216,12 @@ def ler_canal(codigo, nome, palavra, regiao, conteudo):
     saida = []
     for e in raiz.iter(A + "entry"):
         vid, l, v = e.findtext(Y + "videoId") or "", e.find(A + "link"), e.find(f".//{M}statistics")
-        if not re.fullmatch(r"[\w-]{11}", vid):
+        titulo = limpo(e.findtext(A + "title"))
+        if not re.fullmatch(r"[\w-]{11}", vid) or APOSTA.search(titulo):
             continue
-        n = item(limpo(e.findtext(A + "title")), limpo(e.findtext(f".//{M}description"))[:700], f"https://www.youtube.com/watch?v={vid}", nome,
+        # a regra de cortes do Vaca Cast vale só para os episódios, não para os outros vídeos do canal
+        quem = "Evelyn Regly" if codigo == "EvelynRegly" and not re.search(r"vaca\s*cast", titulo, re.I) else nome
+        n = item(titulo, limpo(e.findtext(f".//{M}description"))[:700], f"https://www.youtube.com/watch?v={vid}", quem,
                  datetime.fromisoformat(e.findtext(A + "published")), "Brasil" if regiao == "Brasil" else regiao,
                  f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg", "youtubers")
         n.update(video=vid, regiao=regiao, conteudo=conteudo, resumo="", views=int(v.get("views", 0)) if v is not None else 0,
@@ -275,7 +281,7 @@ def main():
         velho = json.loads(ARQ.read_text("utf-8"))
     except FileNotFoundError:
         velho = {"noticias": []}
-    todas = {n["id"]: n for n in velho["noticias"] if n["area"] != "youtubers" or n.get("video")}
+    todas = {n["id"]: n for n in velho["noticias"] if n["area"] != "youtubers" or n.get("video") and not APOSTA.search(n["titulo"])}
     arq_ids = ARQ.with_name("canais.json")
     if arq_ids.exists():
         IDS.update(json.loads(arq_ids.read_text("utf-8")))
@@ -291,7 +297,7 @@ def main():
         for n in achadas:
             q = datetime.fromisoformat(n["quando"].replace("Z", "+00:00"))
             if n["id"] in todas and n.get("video"):
-                todas[n["id"]]["views"] = n["views"]
+                todas[n["id"]].update(views=n["views"], fonte=n["fonte"])
             if n["id"] in todas and not todas[n["id"]]["ia"]:
                 todas[n["id"]]["texto"] = n["texto"]  # ainda sem resumo: tenta de novo nesta rodada
             if n["id"] in todas or n["id"] in fora or n["titulo"].lower() in titulos or not AGORA - PRAZO < q < AGORA + timedelta(hours=1):
