@@ -31,6 +31,12 @@ GDELT = "https://api.gdeltproject.org/api/v2/doc/doc?" + urllib.parse.urlencode(
 if os.environ.get("TESTE_FONTES"):
     _t = json.loads(os.environ["TESTE_FONTES"]); FEEDS = [tuple(f) for f in _t["feeds"]]; GDELT = _t["gdelt"]
 
+# o buscador mundial encontra qualquer site: só entram veículos de imprensa conhecidos
+CONFIAVEIS = """globo.com uol.com.br folha.uol.com.br estadao.com.br terra.com.br lance.com.br espn.com.br cnnbrasil.com.br
+r7.com ig.com.br placar.com.br band.uol.com.br metropoles.com correiobraziliense.com.br gauchazh.clicrbs.com.br agenciabrasil.ebc.com.br
+sport.sky.it gazzetta.it corrieredellosport.it tuttosport.com ansa.it marca.com as.com mundodeportivo.com sport.es elpais.com
+ole.com.ar tycsports.com clarin.com lanacion.com.ar infobae.com abola.pt record.pt ojogo.pt bbc.com bbc.co.uk theguardian.com
+reuters.com apnews.com espn.com skysports.com nytimes.com lequipe.fr rmcsport.bfmtv.com kicker.de goal.com transfermarkt.com""".split()
 PAISES = {"Brazil": "Brasil", "Italy": "Itália", "Spain": "Espanha", "Argentina": "Argentina", "Portugal": "Portugal",
           "United States": "Estados Unidos", "United Kingdom": "Reino Unido", "France": "França", "Germany": "Alemanha",
           "Turkey": "Turquia", "Russia": "Rússia", "Mexico": "México", "Uruguay": "Uruguai", "Colombia": "Colômbia",
@@ -54,7 +60,7 @@ BIBLIA = re.compile(r"\b(1|2|i|ii|first|second)\s+corinthians|corinthians\s+\d+\
 
 
 def baixar(url):
-    r = urllib.request.Request(url, headers={"User-Agent": "NextNews/1.0 (leitor pessoal de feeds)"})
+    r = urllib.request.Request(url, headers={"User-Agent": "NextNews/1.0 (leitor pessoal de feeds)", "Accept": "*/*"})
     with urllib.request.urlopen(r, timeout=40) as f:
         return f.read(8_000_000)
 
@@ -123,10 +129,12 @@ def ler_feed(area, nome, url, filtro, pais):
 def ler_mundo():
     proprios = [urllib.parse.urlparse(u).netloc.replace("www.", "") for _, _, u, _, _ in FEEDS]
     saida = []
-    for a in json.loads(baixar(GDELT)).get("articles", []):
+    artigos = json.loads(baixar(GDELT)).get("articles", [])
+    print(f"Mundo: {len(artigos)} encontrados antes do filtro")
+    for a in artigos:
         titulo = limpo(a.get("title"))
         dom = a.get("domain", "").replace("www.", "")
-        if "corinthians" not in titulo.lower() or BIBLIA.search(titulo) or dom in proprios or not a["url"].startswith("https://"):
+        if "corinthians" not in titulo.lower() or BIBLIA.search(titulo) or dom in proprios or not any(dom == c or dom.endswith("." + c) for c in CONFIAVEIS) or not a["url"].startswith("https://"):
             continue
         quando = datetime.strptime(a["seendate"], "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
         c = a.get("sourcecountry", "")
@@ -178,6 +186,8 @@ def main():
         titulos = {n["titulo"].lower() for n in todas.values()}
         for n in achadas:
             q = datetime.fromisoformat(n["quando"].replace("Z", "+00:00"))
+            if n["id"] in todas and not todas[n["id"]]["ia"]:
+                todas[n["id"]]["texto"] = n["texto"]  # ainda sem resumo: tenta de novo nesta rodada
             if n["id"] in todas or n["id"] in fora or n["titulo"].lower() in titulos or not AGORA - timedelta(days=7) < q < AGORA + timedelta(hours=1):
                 continue
             todas[n["id"]] = n; titulos.add(n["titulo"].lower()); novas += 1
@@ -209,6 +219,8 @@ def main():
     recentes = sorted((n for n in todas.values() if n["quando"] > limite), key=lambda n: n["quando"], reverse=True)
     lista = [n for area in AREAS for n in [x for x in recentes if x["area"] == area][:250]]
     lista.sort(key=lambda n: n["quando"], reverse=True)
+    for n in lista:
+        n.pop("texto", None)  # o texto da matéria serve só para resumir; não é publicado
     ARQ.write_text(json.dumps({"atualizado": AGORA.strftime("%Y-%m-%dT%H:%M:%S.000Z"), "fora": [*fora][-1000:], "noticias": lista},
                               ensure_ascii=False, separators=(",", ":")), "utf-8")
     # arquivo pequeno só para os avisos do celular: gasta menos dados e bateria
