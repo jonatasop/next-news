@@ -78,9 +78,9 @@ dialog input[type=range]{width:100%;height:44px;accent-color:var(--ink)}.arq{dis
 .pk{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0}.pk span{flex:1}
 .cena{padding:12px 0;border-bottom:1px solid var(--line)}
 details{border:2px solid var(--dst);border-radius:8px;margin-top:12px;overflow:clip}
-summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;background:var(--dst);color:#fff;font-weight:700;line-height:1.3;cursor:pointer;list-style:none}
-summary::-webkit-details-marker{display:none}summary span{flex:1}summary small{display:block;font-size:13px;font-weight:500;color:#ffffffd9;margin-top:2px}
-summary::after{content:"";flex:none;width:10px;height:10px;margin:-6px 4px 0 0;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg);margin-top:6px}
+summary{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 14px;background:var(--dst);color:var(--dstx,#fff);font-weight:700;line-height:1.3;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}summary span{flex:1}summary small{display:block;font-size:13px;font-weight:500;opacity:.85;margin-top:2px}
+summary::after{content:"";flex:none;width:10px;height:10px;margin:-6px 4px 0 0;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(45deg)}details[open]>summary::after{transform:rotate(225deg);margin-top:6px}
 details>:not(summary){margin-left:14px!important;margin-right:14px!important}
 #kd{--dst:light-dark(#4a4a4a,#4a4a4a);margin-top:28px}
 .lig{display:flex!important;align-items:center;justify-content:space-between;gap:12px;min-height:46px;margin:0!important;font-weight:500!important;cursor:pointer}
@@ -88,9 +88,20 @@ details>:not(summary){margin-left:14px!important;margin-right:14px!important}
 fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px 0 0}legend{font-weight:700;float:left;width:100%;margin-bottom:4px}legend+*{clear:both}
 .tms{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.tms button{background:none;border:1px solid var(--soft);padding:0 14px;font-size:15px}.tms button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #cfg p.m{margin:10px 0 0!important}
-#dias,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
+#dias,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
 #av p.m{margin:6px 0 10px!important}.hr{display:flex;align-items:center;gap:10px}.hr label{margin:0!important;flex:none}.hr select{width:auto;flex:1}
 .empty{padding-block:40px;color:var(--soft)}
+/* tema turquesa: escuro, com um detalhe só de cor */
+:root[data-tema=turquesa]{color-scheme:dark;--bg:#141416;--ink:#f5f5f6;--soft:#a8a8af;--line:#303035;--chip:#26262a;--red:#25d3d0;--dst:#25d3d0;--dstx:#06201f;--hd:#1c1c20;--ac:#25d3d0}
+[data-tema=turquesa] .b1,[data-tema=turquesa] .chips button[aria-pressed=true],[data-tema=turquesa] .tms button[aria-pressed=true]{background:var(--ac);color:#06201f}
+[data-tema=turquesa] #areas button[aria-pressed=true]{color:var(--ac);box-shadow:inset 0 -4px var(--ac)}
+[data-tema=turquesa] #bar{background:#0c0c0e;border-top:1px solid var(--line)}
+[data-tema=turquesa] #bar button[aria-pressed=true]{color:var(--ac);box-shadow:inset 0 4px var(--ac)}
+[data-tema=turquesa] #lead .sv[aria-pressed=true]{color:var(--ac)}
+[data-tema=turquesa] #game{background:#26262a;color:var(--ink)}
+[data-tema=turquesa] #kd{--dst:#3a3a40;--dstx:#fff}
+[data-tema=turquesa] dialog{background:#1f1f23}
+[data-tema=turquesa] :is(.lig input,dialog input[type=range]){accent-color:var(--ac)}
 </style>
 </head><body>
 <header>
@@ -130,6 +141,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 <dialog id="cfg" aria-labelledby="ct"><h2 id="ct">Configurações</h2>
  <label for="dias">Mostrar notícias dos últimos</label><select id="dias"></select>
  <p class="m" id="dn"></p><p class="m">Vale para as três abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
+ <label for="tema">Cores do app</label><select id="tema"><option value="turquesa">Escuro com turquesa</option><option value="original">Originais: uma cor para cada aba</option></select>
  <div class="row"><button class="b1" id="c-ok">Pronto</button></div></dialog>
 <dialog id="av" aria-labelledby="at"><h2 id="at">Notificações</h2><p id="ai"></p>
  <label class="lig"><span>Receber notificações</span><input type="checkbox" id="a-on"></label>
@@ -176,6 +188,7 @@ const DIAS=[1,2,3,5,7,10,15],MAX=15;let dias=get('dias',5);if(!DIAS.includes(dia
 const ate=(n,d)=>Date.now()-new Date(n.quando)<d*864e5,recente=n=>ate(n,dias);
 let baixadas=[];const filtrar=()=>{todas=baixadas.filter(recente);news=todas.filter(n=>n.area===area);
  for(const n of todas)delete n.destaque;for(const t in TEMAS){const top=todas.filter(n=>n.area===t&&ate(n,1)).sort((x,y)=>y.peso-x.peso)[0];if(top)top.destaque=true}};
+let tema=get('tema','turquesa');const pintar=()=>{document.documentElement.dataset.tema=tema;$('tema').value=tema};pintar();$('tema').onchange=()=>{tema=$('tema').value;put('tema',tema);pintar()};
 $('dias').append(...DIAS.map(d=>{const o=el('option','',d>1?`${d} dias`:'1 dia');o.value=d;return o}));
 const contaDias=()=>{$('dn').textContent=loaded?todas.length===1?'1 notícia aparece com esse prazo.':`${todas.length} notícias aparecem com esse prazo.`:''};
 $('eng').onclick=()=>{$('dias').value=dias;contaDias();$('cfg').showModal()};$('c-ok').onclick=()=>$('cfg').close();$('cfg').onclick=e=>{if(e.target===$('cfg'))$('cfg').close()};
