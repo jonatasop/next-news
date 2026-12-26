@@ -46,7 +46,7 @@ const $=i=>document.getElementById(i),el=(t,x)=>{const e=document.createElement(
 let d=null;try{d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch{}
 if(d?.n)document.documentElement.dataset.n='';
 if(!d||!Array.isArray(d.c)||!d.c.length){$('tudo').hidden=$('fim').hidden=true;$('tit').textContent='Abra esta página pelo botão "Criar capa e imagens", dentro de um roteiro no Next News.'}else{
-const pe=d.f!=='16:9',W=pe?1080:1920,H=pe?1920:1080,COR={corinthians:['#0b0b0b','#ffffff'],anime:['#7c1040','#ffb3cd'],games:['#16237d','#63e6a1'],youtubers:['#3b1673','#ffd23f']}[d.a]||['#0b0d14','#8cc5f7'];
+const pe=d.f!=='16:9',W=pe?1080:1920,H=pe?1920:1080,COR={corinthians:['#0b0b0b','#ffffff'],anime:['#7c1040','#ffb3cd'],esportes:['#0b3d2c','#ffd84a'],games:['#16237d','#63e6a1'],youtubers:['#3b1673','#ffd23f']}[d.a]||['#0b0d14','#8cc5f7'];
 $('tit').textContent=d.t;$('capa').value=String(d.k||d.t).slice(0,60);
 const escolha=[],corte={},mao=new Set;let achadas=[];// escolha[i] = {partes:[{nome,foto}]} ou {fonte:nome do site}; mao guarda as que a pessoa trocou
 // cortes: centro x, centro y e aproximação; a mesma foto rende cenas diferentes
