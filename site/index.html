@@ -94,7 +94,8 @@ details>:not(summary){margin-left:14px!important;margin-right:14px!important}
 fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px 0 0}legend{font-weight:700;float:left;width:100%;margin-bottom:4px}legend+*{clear:both}
 .tms{display:flex;flex-wrap:wrap;gap:8px;padding-bottom:10px}.tms button{background:none;border:1px solid var(--soft);padding:0 14px;font-size:15px}.tms button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #cfg p.m{margin:10px 0 0!important}
-#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
+#fy{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}#fy label{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
+#f-reg,#f-con,#dias,#luz,#tema,#a-pal,.hr select{width:100%;min-height:46px;border:1px solid var(--soft);background:var(--bg);color:var(--ink);border-radius:6px;padding:0 12px;font:inherit;font-size:16px}
 #av p.m{margin:6px 0 10px!important}.hr{display:flex;align-items:center;gap:10px}.hr label{margin:0!important;flex:none}.hr select{width:auto;flex:1}
 .empty{padding-block:40px;color:var(--soft)}
 /* tema turquesa: escuro, com um detalhe só de cor */
@@ -143,6 +144,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 <nav class="band" id="nav"><div class="in chips" id="chips"></div></nav>
 <main class="band" id="feed"><div class="in">
  <input id="q" type="search" placeholder="Buscar jogador, assunto ou site" aria-label="Buscar notícias">
+ <div id="fy" hidden><div><label for="f-reg">Região</label><select id="f-reg"></select></div><div><label for="f-con">Tipo de conteúdo</label><select id="f-con"></select></div></div>
  <div id="list"></div><button id="mais" class="b2" hidden>Ver mais</button>
 </div></main>
 <main class="band" id="salv" hidden><div class="in"><h2>Salvas</h2><p class="m">Guardadas só neste celular, pelo prazo escolhido nas configurações. Toque na fitinha para tirar.</p><div id="sl"></div></div></main>
@@ -211,17 +213,24 @@ const pick=n=>{const nova=!picks[n.id];if(picks[n.id])delete picks[n.id];else if
 $('p-nao').onclick=()=>$('perg').close();$('perg').onclick=e=>{if(e.target===$('perg'))$('perg').close()};
 $('p-sim').onclick=()=>{$('perg').close();secao('v')};
 const link=n=>{const a=el('a','',n.titulo);if(/^https:\/\//.test(n.url)){a.href=n.url;a.target='_blank';a.rel='noopener'}a.onclick=()=>{read.add(n.id);try{localStorage.setItem('lidas',JSON.stringify([...read].slice(-400)))}catch{}setTimeout(draw,300)};return a};
-const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));p.append(parts.length?' · '+parts.join(' · '):'');return p};
+const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil'&&n.area!=='youtubers')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));if(n.area==='youtubers')parts.unshift(...[n.conteudo,n.regiao].filter(x=>x&&!/^Outr/.test(x)));p.append(parts.length?' · '+parts.join(' · '):'');return p};
 const say=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
 const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;try{localStorage.setItem('salvas',JSON.stringify(salvas))}catch{say('Não consegui salvar neste aparelho.')}draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v,c);return w};
+// filtros da aba YouTubers: só aparecem as opções que têm alguma notícia ou criador
+const fy={regiao:'',conteudo:''};
+const passa=n=>area!=='youtubers'||(!fy.regiao||(n.regiao||'Outras')===fy.regiao)&&(!fy.conteudo||(n.conteudo||'Outros')===fy.conteudo);
+function filtrosY(){$('fy').hidden=area!=='youtubers';if(area!=='youtubers')return;const base=tab==='Liberados'?(livres||[]).filter(c=>!c.ate||c.ate>=day(new Date)):news;
+ for(const [i,k,t,v] of [['f-reg','regiao','Todas','Outras'],['f-con','conteudo','Todos','Outros']]){const q={};for(const n of base){const x=n[k]||v;q[x]=(q[x]||0)+1}if(fy[k]&&!q[fy[k]])q[fy[k]]=0;
+  const o=[['',t],...Object.entries(q).sort((a,b)=>(a[0]===v)-(b[0]===v)||b[1]-a[1]).map(([x,n])=>[x,`${x} (${n})`])];$(i).replaceChildren(...o.map(([x,r])=>{const e=el('option','',r);e.value=x;return e}));$(i).value=fy[k]}}
+$('f-reg').onchange=()=>{fy.regiao=$('f-reg').value;limite=25;draw()};$('f-con').onchange=()=>{fy.conteudo=$('f-con').value;limite=25;draw()};
 let livres=null;fetch('cortes.json',{cache:'no-cache'}).then(r=>r.json()).then(l=>{livres=l;if(tab==='Liberados')draw();drawComp()}).catch(()=>{});
 const dm=d=>d.split('-').reverse().slice(0,2).join('/');
 function liberados(){
  const q=$('q').value.trim().toLowerCase(),hoje=day(new Date),a=el('div','avi');
  a.append(el('p','','Só entra aqui quem publicou regra ou campanha de cortes. Quem não está na lista, considere sem liberação.'),el('p','','Compilado sem comentário seu não ganha dinheiro no YouTube, mesmo com permissão. Coloque a sua narração, reação ou explicação entre os trechos.'),el('p','','Leia a regra na página oficial antes de postar, porque ela pode mudar. Evite trecho com música, jogo da TV ou aposta.'));
- const l=(livres||[]).filter(c=>(!c.ate||c.ate>=hoje)&&(!q||c.nome.toLowerCase().includes(q)));
+ const l=(livres||[]).filter(c=>(!c.ate||c.ate>=hoje)&&passa(c)&&(!q||c.nome.toLowerCase().includes(q)));
  return[a,...l.map(c=>{const d=el('div','lib'),r=el('div','row'),x=el('a','b1','Ver a regra'),y=el('a','b2','Ver vídeos');x.href=c.url;y.href='https://www.youtube.com/results?search_query='+encodeURIComponent(c.busca);for(const k of [x,y]){k.target='_blank';k.rel='noopener'}r.append(x,y);
-  d.append(el('h4','',c.nome),el('p','m',[c.tipo,c.ate?`até ${dm(c.ate)}`:'',`conferido em ${dm(c.visto)}`].filter(Boolean).join(' · ')),el('p','',c.regra),r);return d}),...(l.length?[]:[el('p','empty',livres?'Nenhum criador com esse nome na lista.':'Não consegui carregar a lista.')])]}
+  d.append(el('h4','',c.nome),el('p','m',[c.tipo,c.ate?`até ${dm(c.ate)}`:'',`conferido em ${dm(c.visto)}`].filter(Boolean).join(' · ')),el('p','',c.regra),r);return d}),...(l.length?[]:[el('p','empty',livres?'Nenhum criador com esse filtro na lista.':'Não consegui carregar a lista.')])]}
 let limite=25;
 const cartao=(n,comDia)=>{const a=el('article',read.has(n.id)?'read':''),b=el('div'),h=el('h4'),f=pic(n);if(f)a.append(f);h.append(link(n));b.append(h);if(n.resumo)b.append(el('p','',n.resumo));b.append(meta(n,comDia));a.append(b,acts(n));return a};
 // prazo escolhido nas configurações: vale para a lista, as salvas e as escolhidas para vídeo; depois de 15 dias a salva é apagada de vez
@@ -243,18 +252,18 @@ function drawSalvas(){
  const out=[];for(const a in TEMAS){const l=Object.values(salvas).filter(n=>n.area===a&&recente(n)).sort((x,y)=>x.quando<y.quando?1:-1);if(l.length)out.push(el('h3','day',NOME[a]),...l.map(n=>cartao(n,true)))}
  if(!out.length)out.push(el('p','empty','Nenhuma ainda. Na aba Notícias, toque na fitinha ao lado da notícia.'));$('sl').replaceChildren(...out)}
 function draw(){
- if(!$('salv').hidden)drawSalvas();
+ if(!$('salv').hidden)drawSalvas();filtrosY();
  const q=$('q').value.trim().toLowerCase();
  $('chips').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.textContent===tab));
- const lead=news.find(n=>n.destaque)||news[0];
+ const vis=news.filter(passa),lead=vis.find(n=>n.destaque)||vis[0];
  $('lead').replaceChildren();
  if(lead){const h=el('h2'),f=pic(lead);h.append(link(lead));if(f)$('lead').append(f);$('lead').append(h,el('p','',lead.resumo),meta(lead,true),acts(lead))}
- const f=news.filter(n=>(tab==='Tudo'?(q||n!==lead):tab==='Exterior'?n.pais&&n.pais!=='Brasil':n.tema===tab)&&(!q||`${n.titulo} ${n.resumo} ${n.fonte}`.toLowerCase().includes(q)));
+ const f=vis.filter(n=>(tab==='Tudo'?(q||n!==lead):tab==='Exterior'?n.pais&&n.pais!=='Brasil':n.tema===tab)&&(!q||`${n.titulo} ${n.resumo} ${n.fonte}`.toLowerCase().includes(q)));
  if(tab==='Liberados'){$('list').replaceChildren(...liberados());$('mais').hidden=true;return}
  const out=[];let last='';
  for(const n of f.slice(0,limite)){const k=day(new Date(n.quando));if(k!==last){out.push(el('h3','day',dayName(k)));last=k}
   out.push(cartao(n))}
- if(!out.length)out.push(el('p','empty',!loaded?'Buscando as notícias…':news.length?'Nada encontrado com esse filtro.':'Ainda não há notícias. Elas aparecem aqui sozinhas.'));
+ if(!out.length)out.push(el('p','empty',!loaded?'Buscando as notícias…':lead&&tab==='Tudo'&&!q?'Com esse filtro, só tem a notícia do topo.':news.length?'Nada encontrado com esse filtro.':'Ainda não há notícias. Elas aparecem aqui sozinhas.'));
  $('list').replaceChildren(...out);$('mais').hidden=f.length<=limite}
 // fundos escolhidos pela pessoa: ficam só neste aparelho
 const fundos={},NOME={corinthians:'Corinthians',anime:'Anime',games:'Games',youtubers:'YouTubers'};
