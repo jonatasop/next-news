@@ -46,6 +46,7 @@ article.read h4{color:var(--soft);font-weight:600}
 .sv{width:44px;background:none;align-self:start}.sv svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
 .sv[aria-pressed=true]{color:var(--red)}.sv[aria-pressed=true] svg{fill:currentColor}
 .ph{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--chip)}
+.ph.toda{object-fit:contain}
 article .ph{grid-column:1/-1;margin-bottom:12px}#lead .ph{margin-bottom:16px}
 .act{display:flex;flex-direction:column}
 .sv.on{color:var(--red)}
@@ -142,7 +143,7 @@ const dayName=k=>{const n=new Date,t=day(n),y=day(new Date(+n-864e5));if(k===t)r
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
 let picks=get('escolhidas',{}),proj=get('roteiros',[]);
-const pic=n=>{if(!/^https:\/\//.test(n.imagem||''))return null;const i=el('img','ph');i.alt='';i.loading='lazy';i.decoding='async';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();i.src=n.imagem;return i};
+const pic=n=>{if(!/^https:\/\//.test(n.imagem||''))return null;const i=el('img','ph');i.alt='';i.loading='lazy';i.decoding='async';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();i.onload=()=>{const r=i.naturalWidth/i.naturalHeight;if(r<1.45||r>2.1)i.classList.add('toda')};i.src=n.imagem;return i};
 const pick=n=>{if(picks[n.id])delete picks[n.id];else if(Object.keys(picks).length>=5)return say('Escolha até 5 notícias por vídeo.');else picks[n.id]={area:n.area,titulo:n.titulo,resumo:n.resumo,fonte:n.fonte,url:n.url};put('escolhidas',picks);const k=Object.keys(picks).length;say(k?`${k} ${k>1?'notícias escolhidas':'notícia escolhida'} para vídeo. Veja na aba Vídeos.`:'');draw();drawVid()};
 const link=n=>{const a=el('a','',n.titulo);if(/^https:\/\//.test(n.url)){a.href=n.url;a.target='_blank';a.rel='noopener'}a.onclick=()=>{read.add(n.id);try{localStorage.setItem('lidas',JSON.stringify([...read].slice(-400)))}catch{}setTimeout(draw,300)};return a};
 const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));p.append(parts.length?' · '+parts.join(' · '):'');return p};
@@ -236,7 +237,7 @@ $('mk').onclick=async()=>{const chave=get('chave','');if(!chave){$('kd').open=tr
 drawVid();
 let velho=0;
 let buscando=false,espera=null,marca='';
-const mostrar=d=>{espera=null;$('novas').hidden=true;todas=d.noticias;const a=new Date(d.atualizado);
+const mostrar=d=>{espera=null;$('novas').hidden=true;todas=d.noticias;for(const n of todas)if(salvas[n.id])salvas[n.id]=n;const a=new Date(d.atualizado);
  for(const t in TEMAS){const top=todas.filter(n=>n.area===t&&Date.now()-new Date(n.quando)<864e5).sort((x,y)=>y.peso-x.peso)[0];if(top)top.destaque=true}
  news=todas.filter(n=>n.area===area);$('when').textContent=`Atualizado ${dayName(day(a)).toLowerCase()} às ${hour(a)}`;loaded=true;draw()};
 // busca sozinho: ao abrir, ao voltar para o app, quando a internet volta e a cada 5 minutos

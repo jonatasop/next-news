@@ -22,7 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Buscar e resumir
-        run: python3 atualizar.py
+        run: |
+          python3 -m pip install -q --break-system-packages pillow || true
+          python3 atualizar.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - name: Guardar

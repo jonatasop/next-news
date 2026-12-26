@@ -1,7 +1,8 @@
 """Next News: busca notícias de Corinthians, anime e games em feeds abertos e resume com o Gemini (plano grátis).
 Só usa a biblioteca padrão do Python. Sem GEMINI_API_KEY, funciona sem os resumos."""
-import hashlib, html, json, os, re, sys, time, urllib.parse, urllib.request
+import hashlib, html, io, json, os, re, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
@@ -98,6 +99,45 @@ def foto_da_pagina(url):
             if m:
                 return html.unescape(m.group(1))
     return ""
+
+
+def largura(url):
+    """Largura real da foto em pixels; 0 se não abrir. Sem a biblioteca Pillow, devolve -1."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return -1
+    try:
+        return Image.open(io.BytesIO(baixar(url))).width
+    except Exception:
+        return 0
+
+
+def melhor_foto(n):
+    """Troca miniatura pela versão grande e confere o tamanho antes de aceitar."""
+    atual = n.get("imagem", "")
+    opcoes = []
+    if "googleusercontent.com" in atual or "bp.blogspot.com" in atual:
+        opcoes.append(re.sub(r"=s72[^/]*$", "=w1200", re.sub(r"/s\d+(-[\w-]+)?/(?=[^/]*$)", "/w1200/", atual)))
+    if "/wp-content/uploads/" in atual:
+        opcoes.append(re.sub(r"-\d{2,4}x\d{2,4}(?=\.\w+$)", "", atual))
+    if atual:
+        opcoes.append(atual)
+    melhor, tam = "", 0
+    for u in dict.fromkeys(opcoes):
+        w = largura(u)
+        if w == -1:
+            return u, w
+        if w > tam:
+            melhor, tam = u, w
+        if tam >= 800:
+            break
+    if tam < 600:
+        u = foto_da_pagina(n["url"])
+        w = largura(u) if u else 0
+        if w > tam:
+            melhor, tam = u, w
+    return (melhor, tam) if tam >= 300 else ("", tam)  # menor que isso fica borrada: melhor sem foto
 
 
 def item(titulo, texto, url, fonte, quando, pais="Brasil", imagem="", area="corinthians"):
@@ -197,9 +237,17 @@ def main():
             todas[n["id"]] = n; titulos.add(n["titulo"].lower()); novas += 1
     if not ok:
         sys.exit("Nenhuma fonte respondeu.")
-    for n in [n for n in todas.values() if not n.get("imagem") and not n.get("sem_foto")][:30]:
-        n["imagem"] = foto_da_pagina(n["url"])
-        n["sem_foto"] = not n["imagem"]
+    medir = [n for n in todas.values() if "largura" not in n][:200]
+    with ThreadPoolExecutor(6) as grupo:
+        for n, (foto_boa, tam) in zip(medir, grupo.map(melhor_foto, medir)):
+            n["imagem"], n["largura"] = foto_boa, tam
+            n.pop("sem_foto", None)
+    if medir:
+        por_site = {}
+        for n in medir:
+            por_site.setdefault(n["fonte"], []).append(n["largura"])
+        for f, t in por_site.items():
+            print(f"Fotos {f}: menor {min(t)}, maior {max(t)}, sem foto {sum(x < 300 for x in t)} de {len(t)}")
     falhas = 0
     for area in AREAS if CHAVE else []:
         fila = sorted((n for n in todas.values() if n["area"] == area and not n["ia"] and "texto" in n),
