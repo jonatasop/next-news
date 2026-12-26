@@ -148,7 +148,7 @@ def gemini(area, lote):
     assunto, temas, _, _ = AREAS[area]
     dados = [{"id": n["id"], "fonte": n["fonte"], "titulo": n["titulo"], "texto": n["texto"]} for n in lote]
     pedido = (f"Você edita um leitor de notícias sobre {assunto}. Para cada notícia, devolva um "
-        "objeto {id, titulo, resumo, tema, peso, relevante}.\n- titulo: em português; se já estiver em português, copie igual.\n"
+        "objeto {id, titulo, resumo, tema, peso, relevante}.\n- titulo: sempre em português do Brasil. Se o original estiver em outra língua, traduza a frase e mantenha só os nomes próprios (de jogos, pessoas e empresas). Se já estiver em português, copie igual.\n"
         "- resumo: até 2 frases em português, com suas palavras e só com fatos presentes no texto. Trate rumor como rumor. "
         "Se não houver texto, deixe vazio; nunca complete com o que você sabe.\n"
         f"- tema: um destes: {', '.join(temas)}.\n- peso: 1 (curiosidade) a 5 (muito importante para quem acompanha o assunto).\n"
