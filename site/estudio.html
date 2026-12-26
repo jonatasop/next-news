@@ -26,7 +26,7 @@ figure{margin:0}figure canvas{width:100%;display:block;border-radius:12px;backgr
 <section id="tudo">
 <p id="auto" role="status">Procurando as fotos do roteiro…</p>
 <p class="m">São fotos reais com licença livre, do Wikimedia Commons. Confira se é mesmo a pessoa, porque a foto pode ser antiga ou de outro time.</p>
-<p class="m" id="dica" hidden></p><p class="m">Versão 5 das fotos</p>
+<p class="m" id="dica" hidden></p><p class="m">Versão 6 das fotos</p>
 <h2>Capa e cenas</h2>
 <label for="capa" class="m">Texto da capa</label><input type="text" id="capa" maxlength="60">
 <label class="lig"><span>Escrever o texto também nas cenas</span><input type="checkbox" id="txt"></label>
@@ -51,7 +51,7 @@ $('tit').textContent=d.t;$('capa').value=String(d.k||d.t).slice(0,60);
 const escolha=[],corte={},mao=new Set;let achadas=[];// escolha[i] = {partes:[{nome,foto}]} ou {fonte:nome do site}; mao guarda as que a pessoa trocou
 // cortes: centro x, centro y e aproximação; a mesma foto rende cenas diferentes
 const CORTES=[[.5,.4,1],[.43,.36,1.25],[.57,.36,1.25],[.5,.32,1.6],[.5,.55,1.15]];
-const cenas=[{capa:true},...d.c.map(c=>({t:String(c.t||''),q:[c.q].flat().map(x=>String(x||'').trim()).filter(Boolean),v:String(c.v||'')}))];
+const cenas=[{capa:true},...d.c.map(c=>({t:String(c.t||''),q:[c.q].flat().map(x=>String(x||'').trim()).filter(Boolean),v:String(c.v||''),n:c.n&&Array.isArray(c.n.i)?c.n:null}))];
 // quantas vezes a mesma foto já apareceu antes: muda o corte para não repetir a imagem
 const repete=i=>escolha.slice(0,i).filter(e=>e?.partes?.some(p=>p.foto&&p.foto.id===escolha[i].partes[0].foto?.id)).length;
 function linhas(g,t,max){const o=[];let l='';for(const w of t.split(/\s+/)){const n=l?l+' '+w:w;if(g.measureText(n).width>max&&l){o.push(l);l=w}else l=n}if(l)o.push(l);return o}
@@ -63,6 +63,11 @@ function cartaoFonte(g,nome,t){const m=W*.08,w=W-2*m,h=H*(pe?.44:.64),y=(H-h)/2;
  const p=w*.08;g.textBaseline='top';g.fillStyle='#5a606c';g.font=`700 ${W*(pe?.036:.022)}px Archivo,Arial`;g.fillText('SEGUNDO O SITE',m+p,y+h*.1);
  let s=W*(pe?.105:.07),l;const cabe=(peso,z,max)=>{for(;;s*=.94){g.font=`${peso} ${s}px Archivo,Arial`;l=linhas(g,z,w-2*p);if(l.length<=max&&l.every(x=>g.measureText(x).width<=w-2*p)||s<24)break}};
  g.fillStyle='#0b0d14';cabe(900,nome,2);let k=y+h*.1+W*(pe?.06:.036);for(const x of l){g.fillText(x,m+p,k);k+=s*1.06}k+=h*.06;s=W*(pe?.065:.04);g.fillStyle='#2b2f38';cabe(600,t,3);for(const x of l){g.fillText(x,m+p,k);k+=s*1.16}}
+// faixa com os números do jogador, conferidos pela pessoa no app
+function numeros(g,n){const y0=H*(pe?.5:.42),k=g.createLinearGradient(0,y0,0,H);k.addColorStop(0,'transparent');k.addColorStop(.4,'#000c');k.addColorStop(1,'#000e');g.fillStyle=k;g.fillRect(0,y0,W,H-y0);
+ const m=W*.07,it=n.i.slice(0,3),w=(W-2*m)/it.length;let s=W*(pe?.085:.05);const y=H*(pe?.64:.6),esc=(t,peso,z,max)=>{do{g.font=`${peso} ${z}px Archivo,Arial`;z*=.95}while(g.measureText(t).width>max&&z>20)};
+ g.textBaseline='top';g.fillStyle='#fff';esc(String(n.nome).toUpperCase(),900,s,W-2*m);g.fillText(String(n.nome).toUpperCase(),m,y);g.fillStyle='#d5d9e0';esc(n.r,600,W*(pe?.036:.022),W-2*m);g.fillText(n.r,m,y+s*1.15);
+ const yn=y+s*1.15+W*(pe?.075:.045);it.forEach(([r,v],j)=>{const x=m+j*w,z=W*(pe?.17:.085);g.fillStyle=COR[1];esc(String(v),900,z,w*.9);g.fillText(String(v),x,yn);g.fillStyle='#fff';esc(r,700,W*(pe?.036:.022),w*.92);g.fillText(r,x,yn+z*1.05)})}
 function pinta(cv,i){
  const g=cv.getContext('2d'),c=cenas[i];cv.width=W;cv.height=H;fundo(g);
  const e=escolha[i],ps=e?.partes||[],n=ps.length,f=ps.some(p=>p.foto);
@@ -73,6 +78,7 @@ function pinta(cv,i){
   if(p.foto){const f=p.foto,[cx,cy,z]=CORTES[k%CORTES.length],e=Math.max(w/f.w,h/f.h)*z,sw=w/e,sh=h/e;g.imageSmoothingQuality='high';g.drawImage(f.img,Math.min(Math.max(f.w*cx-sw/2,0),f.w-sw),Math.min(Math.max(f.h*(f.h>f.w?cy-.08:cy)-sh/2,0),f.h-sh),sw,sh,x,y,w,h)}
   else{g.translate(x,y);nomeGrande(g,p.nome,w,h,n>1?.5:.42)}g.restore()});
  if(n>1){g.fillStyle=COR[1];const d=W*.008;for(const [x,y] of q){if(x)g.fillRect(x*W-d/2,y*H,d,(q.find(z=>z[0]===x&&z[1]===y)[3])*H);if(y&&!x)g.fillRect(0,y*H-d/2,W,d)}}
+ if(c.n)return numeros(g,c.n);
  const t=c.capa?$('capa').value.trim().toUpperCase():$('txt').checked||!f?c.t:'';if(!t)return;
  const m=W*.07,max=W-2*m-(pe?W*.06:0);let s=c.capa?W*(pe?.15:.1):W*(pe?.085:.055),l;
  for(;;s*=.94){g.font=`900 ${s}px Archivo,Arial`;g.fontStretch='condensed';l=linhas(g,t,max);if((l.length<=(c.capa?4:3)&&l.every(x=>g.measureText(x).width<=max))||s<30)break}
@@ -112,11 +118,25 @@ const commons=async(q,de,min=700)=>(await wiki('commons.wikimedia.org',{...q,pro
 const porTexto=(q,de)=>commons({generator:'search',gsrnamespace:6,gsrlimit:40,gsrsearch:q+' filemime:image/jpeg'},de);
 const semAc=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),palavras=t=>semAc(t).split(/[^a-z0-9]+/).filter(w=>w.length>2);
 // quem é: procura no cadastro do Wikidata, que cobre jogador sem página em português
-const assuntos=new Map,COISA=/corinthians|arena|estadio|copa|campeonato|supercopa|liga|torneio|brasileir|paulistao|libertadores|sul-americana|selecao|clube|futebol|parque|centro|rei$|^ct /;
-let clube=null;const doClube=()=>clube??=wd({action:'wbsearchentities',search:'Sport Club Corinthians Paulista',language:'pt',type:'item',limit:1}).then(j=>j.search?.[0]?.id||'').catch(()=>'');
+const assuntos=new Map,COISA=/arena|estadio|copa|campeonato|supercopa|liga|torneio|brasileir|paulistao|libertadores|sul-americana|selecao|clube|futebol|parque|centro|rei$|^ct /;
+// o time do roteiro manda: as fotos de jogador precisam ser com a camisa dele, seja qual for o time
+const time=String(d.tm||(d.a==='corinthians'?'Corinthians':'')).trim(),SOLTOS=/^(internacional|santos|sao paulo|sport|vitoria|america|bahia|atletico|nacional|ceara|goias|parana|botafogo|flamengo rj|juventude|cruzeiro|gremio|real|city|united|inter|milan|roma|paris|barcelona|liverpool|chelsea|monaco|arsenal)$/;
+const timeDoJogador=n=>String(d.tp?.[n]||time).trim(),clubes=new Map;let clube={id:'',nomes:[],estadio:'',re:null};
+const clubeDe=t=>{if(!clubes.has(t))clubes.set(t,acheClube(t));return clubes.get(t)};
+async function acheClube(time){const clube={id:'',nomes:time?[semAc(time)]:[],estadio:'',re:null};if(!time)return clube;
+ try{let ids=((await wd({action:'query',list:'search',srnamespace:0,srlimit:6,srsearch:`${time} haswbstatement:P31=Q476028`})).query?.search||[]).map(x=>x.title);
+  if(!ids.length)ids=((await wd({action:'wbsearchentities',search:time,language:'pt',type:'item',limit:5})).search||[]).map(x=>x.id);
+  const es=ids.length?(await wd({action:'wbgetentities',ids:ids.join('|'),props:'claims|labels|aliases',languages:'pt|pt-br|en|es'})).entities||{}:{},nomes=e=>[...new Set([...Object.values(e.labels||{}),...Object.values(e.aliases||{}).flat()].map(x=>semAc(x.value)))];
+  // empate de nome entre países: o do Brasil primeiro
+  const l=ids.map(x=>es[x]).filter(e=>e&&palavras(time).every(w=>nomes(e).some(n=>palavras(n).includes(w))));const e=l.find(e=>valores(e,'P17').some(v=>v.id==='Q155'))||l[0];
+  if(e){clube.id=e.id;clube.nomes=[...new Set([...clube.nomes,...nomes(e)])].filter(n=>n.length>4);const v=(e.claims?.P115||[]).filter(c=>!c.qualifiers?.P582).map(c=>c.mainsnak?.datavalue?.value?.id).filter(Boolean).pop();
+   if(v){const x=(await wd({action:'wbgetentities',ids:v,props:'labels',languages:'pt|pt-br|en'})).entities?.[v]?.labels;clube.estadio=(x?.pt||x?.['pt-br']||x?.en)?.value||''}}}catch{}
+ // nome que também é palavra comum ("internacional", "santos") só vale na forma completa
+ const f=clube.nomes.filter(n=>!SOLTOS.test(n)).map(n=>n.replace(/[^a-z0-9]+/g,' ').trim());clube.re=f.length?new RegExp('\\b(?:'+f.join('|')+')\\b(?! (?:feminino|women|femenino|sub))'):null;return clube}
+const eClube=n=>clube.nomes.includes(semAc(n)),doTime=(t,c)=>!!c.re&&c.re.test(semAc(t).replace(/[^a-z0-9]+/g,' ')),SELECAO=/selecao|national team|seleccion|olympic|olimpic/;
 const valores=(e,p)=>(e?.claims?.[p]||[]).map(c=>c.mainsnak?.datavalue?.value).filter(Boolean);
-async function quem(nome){const alvo=palavras(nome),timao=d.a==='corinthians';let ids=[],certos=[],clubeId='';
- if(timao&&!COISA.test(semAc(nome))){const q=clubeId=await doClube();if(q)certos=((await wd({action:'query',list:'search',srnamespace:0,srlimit:5,srsearch:`${nome} haswbstatement:P31=Q5 haswbstatement:P54=${q}`}).catch(()=>({}))).query?.search||[]).map(x=>x.title)}
+async function quem(nome,time,clube){const alvo=palavras(nome),timao=!!time;let ids=[],certos=[];
+ if(timao&&!COISA.test(semAc(nome))){const q=clube.id;if(q)certos=((await wd({action:'query',list:'search',srnamespace:0,srlimit:5,srsearch:`${nome} haswbstatement:P31=Q5 haswbstatement:P54=${q}`}).catch(()=>({}))).query?.search||[]).map(x=>x.title)}
  ids=certos.length?certos:((await wd({action:'wbsearchentities',search:nome,language:'pt',uselang:'pt',type:'item',limit:7}).catch(()=>({}))).search||[]).map(x=>x.id);ids=ids.filter(x=>/^Q\d+$/.test(x));if(!ids.length)return null;
  const es=(await wd({action:'wbgetentities',ids:ids.join('|'),props:'claims|labels|aliases|sitelinks',languages:'pt|pt-br|en|es'})).entities||{};
  const bom=ids.map(x=>es[x]).filter(e=>{const n=[...Object.values(e?.labels||{}),...Object.values(e?.aliases||{}).flat()].map(x=>palavras(x.value));if(!n.some(t=>alvo.every(w=>t.includes(w))))return false;
@@ -126,29 +146,28 @@ async function quem(nome){const alvo=palavras(nome),timao=d.a==='corinthians';le
  // entre clube e pessoa, o nome pedido decide
  const e=bom[0];return e?{id:e.id,pessoa:valores(e,'P31').some(v=>v.id==='Q5'),foto:valores(e,'P18')[0],cat:valores(e,'P373')[0],paginas:['pt','en','es'].map(l=>[l,e.sitelinks?.[l+'wiki']?.title]).filter(x=>x[1]),
   // desde quando está no Corinthians: foto tirada depois disso vale como foto pelo clube
-  desde:timao?(e.claims.P54||[]).filter(c=>c.mainsnak?.datavalue?.value?.id===(certos.length?clubeId:'')&&!c.qualifiers?.P582).map(c=>String(c.qualifiers?.P580?.[0]?.datavalue?.value?.time||'').slice(1,11)).filter(Boolean).sort().pop()||'':''}:null}
+  desde:timao?(e.claims.P54||[]).filter(c=>c.mainsnak?.datavalue?.value?.id===(certos.length?clube.id:'')&&!c.qualifiers?.P582).map(c=>String(c.qualifiers?.P580?.[0]?.datavalue?.value?.time||'').slice(1,11)).filter(Boolean).sort().pop()||'':''}:null}
 // a página da pessoa em outras línguas costuma ter foto que o cadastro não tem
 const daPagina=async(e,nome)=>(await Promise.all(e.paginas.map(async([l,t])=>{const p=(await wiki(l+'.wikipedia.org',{titles:t,prop:'pageimages|images',piprop:'name',imlimit:50}))[0],f=[p?.pageimage,...(p?.images||[]).map(x=>x.title.replace(/^[^:]+:/,''))].filter(x=>/\.jpe?g$/i.test(x||''));
- const alvo=palavras(nome),capa=p?.pageimage?.replace(/_/g,' ');if(!f.length)return[];return(await commons({titles:[...new Set(f)].slice(0,12).map(x=>'File:'+x).join('|')},nome,450)).filter(a=>semAc(a.nome)===semAc(capa||'').replace(/\.\w+$/,'')||palavras(a.nome).includes(alvo.at(-1))).map(a=>({...a,pag:true}))}).map(p=>p.catch(()=>[])))).flat();
+ const alvo=palavras(nome),capa=p?.pageimage?.replace(/_/g,' ');if(!f.length)return[];let leg='';try{const h=(await api(`https://${l}.wikipedia.org/w/api.php`,{action:'parse',format:'json',origin:'*',page:t,prop:'text',section:0})).parse?.text?.['*']||'';leg=new DOMParser().parseFromString(h,'text/html').querySelector('.infobox-caption,.infobox figcaption,.infobox_v2 figcaption')?.textContent||''}catch{}return(await commons({titles:[...new Set(f)].slice(0,12).map(x=>'File:'+x).join('|')},nome,450)).filter(a=>semAc(a.nome)===semAc(capa||'').replace(/\.\w+$/,'')||palavras(a.nome).includes(alvo.at(-1))).map(a=>({...a,pag:true,ctx:a.ctx+(semAc(a.nome)===semAc(capa||'').replace(/\.\w+$/,'')?' '+leg:'')}))}).map(p=>p.catch(()=>[])))).flat();
 const openverse=async nome=>((await api('https://api.openverse.org/v1/images/',{q:`"${nome}"`,license_type:'commercial,modification',page_size:20})).results||[]).filter(x=>x.source!=='wikimedia'&&/^https:\/\//.test(x.url||'')&&(x.width||0)>=700).map(x=>({id:'o'+x.id,nome:String(x.title||''),de:nome,ctx:`${x.title} ${(x.tags||[]).map(t=>t.name).join(' ')}`,grande:x.url,alt:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:'',mini:/^https:\/\//.test(x.thumbnail||'')?x.thumbnail:x.url,cred:`${x.title}, por ${x.creator||'autor na página'}, CC ${String(x.license||'').toUpperCase()} ${x.license_version||''}: ${x.foreign_landing_url||''}`}));
 async function assunto(nome){const s=await procura(nome),b=await minha(semAc(nome)).catch(()=>null);if(b)s.fotos=[daMinha(b,nome),...s.fotos];return s}
-const TIMAO=/corinthians(?! (?:feminino|women))|neo quimica arena|parque sao jorge|ct joaquim grava/;
-async function procura(nome){if(d.a==='corinthians'&&/corinthians/i.test(nome)&&!/arena/i.test(nome))return{fotos:[]};const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}},nada=()=>[];if(!alvo.length)return{fotos:[]};
- const e=await quem(nome).catch(()=>null),pessoa=e?e.pessoa:alvo.length>1&&alvo.length<4&&!COISA.test(semAc(nome));
+async function procura(nome){const time=timeDoJogador(nome),clube=await clubeDe(time);if(eClube(nome))return{fotos:[]};const alvo=palavras(nome),junta=[],vistos=new Set,poe=l=>{for(const a of l)if(!vistos.has(a.id)){vistos.add(a.id);junta.push(a)}},nada=()=>[];if(!alvo.length)return{fotos:[]};
+ const e=await quem(nome,time,clube).catch(()=>null),pessoa=e?e.pessoa:alvo.length>1&&alvo.length<4&&!COISA.test(semAc(nome));
  if(e){const l=await Promise.all([e.foto?commons({titles:'File:'+e.foto},nome).catch(nada):[],porTexto('haswbstatement:P180='+e.id,nome).catch(nada),e.cat?porTexto(`incategory:"${e.cat}"`,nome).catch(nada):[],pessoa?daPagina(e,nome).catch(nada):[]]);l.forEach(poe);
   // primeiro a foto oficial do cadastro e as que levam o nome da pessoa; foto de jogo com mais gente fica para o fim
   if(pessoa){const nota=a=>palavras(a.nome).includes(alvo.at(-1))||e.foto&&semAc(a.nome).replace(/_/g,' ')===semAc(e.foto).replace(/\.\w+$/,'').replace(/_/g,' ')?0:1;junta.sort((a,b)=>nota(a)-nota(b));
-   // com a camisa do Corinthians vem antes de qualquer foto por outro clube
-   if(d.a==='corinthians'){const l=(await porTexto(`"${nome}" Corinthians`,nome).catch(nada)).filter(a=>TIMAO.test(semAc(a.ctx))&&` ${palavras(a.ctx).join(' ')} `.includes(` ${alvo.join(' ')} `));poe(l);for(const a of junta)a.timao=TIMAO.test(semAc(a.ctx))||!!e.desde&&a.data.length===10&&a.data>=e.desde;const peso=a=>(a.timao?4:0)+(a.pag?2:0)+(/comemor|celebr|gol\b|goal/.test(semAc(a.ctx))?1:0);junta.sort((a,b)=>peso(b)-peso(a))}}}
+   // só entra foto pelo time do roteiro: camisa de outro clube não serve, mesmo que seja a única
+   if(time){const l=(await porTexto(`"${nome}" ${time}`,nome).catch(nada)).filter(a=>doTime(a.ctx,clube)&&` ${palavras(a.ctx).join(' ')} `.includes(` ${alvo.join(' ')} `));poe(l);for(const a of junta)a.timao=doTime(a.ctx,clube)||!!e.desde&&!SELECAO.test(semAc(a.ctx))&&a.data.length===10&&a.data>=e.desde;const peso=a=>(a.timao?4:0)+(a.pag?2:0)+(/comemor|celebr|gol\b|goal/.test(semAc(a.ctx))?1:0);junta.sort((a,b)=>peso(b)-peso(a));return{fotos:junta.filter(a=>a.timao).slice(0,30),pessoa,id:e.id}}}}
  // pessoa que não está no cadastro fica sem foto: melhor o nome escrito do que a foto de um desconhecido
  if(pessoa&&!e)return{fotos:[],pessoa};
  const BOLA=/corinthians|futebol|football|soccer|futbol|campeonato|\bfc\b|liga|copa|zagueiro|atacante/;
- if(junta.length<3&&(alvo.length>1||!pessoa&&e)){const serve=a=>` ${palavras(a.nome).join(' ')} `.includes(` ${alvo.join(' ')} `)&&(!pessoa||d.a!=='corinthians'||BOLA.test(semAc(a.ctx))),l=await Promise.all([porTexto(`"${nome}"`,nome).catch(nada),openverse(nome).catch(nada)]);l.forEach(x=>poe(x.filter(serve)))}
+ if(junta.length<3&&(alvo.length>1||!pessoa&&e)){const serve=a=>` ${palavras(a.nome).join(' ')} `.includes(` ${alvo.join(' ')} `)&&(!pessoa||!time||BOLA.test(semAc(a.ctx))),l=await Promise.all([porTexto(`"${nome}"`,nome).catch(nada),openverse(nome).catch(nada)]);l.forEach(x=>poe(x.filter(serve)))}
  return{fotos:junta.slice(0,30),pessoa,id:e?.id}}
-async function automatico(){
- const nomes=[...new Set([...cenas.flatMap(c=>c.q||[]),...(Array.isArray(d.b)?d.b:[]).map(x=>String(x).trim())].filter(Boolean))].slice(0,14),reserva={corinthians:'Neo Química Arena',games:'Video game console',anime:'Akihabara',youtubers:'Podcast'}[d.a];
+async function automatico(){clube=await clubeDe(time);
+ const nomes=[...new Set([...cenas.flatMap(c=>c.q||[]),...(Array.isArray(d.b)?d.b:[]).map(x=>String(x).trim())].filter(Boolean))].slice(0,14),reserva=time?clube.estadio||(d.a==='corinthians'?'Neo Química Arena':''):{games:'Video game console',anime:'Akihabara',youtubers:'Podcast'}[d.a];
  const fila=[...nomes],busca=async()=>{for(let n;n=fila.shift();)assuntos.set(n,await assunto(n).catch(()=>({fotos:[]})))};await Promise.all([busca(),busca(),busca()]);
- const tem=n=>assuntos.get(n)?.fotos.length>0,ids=new Set,gente=nomes.filter(n=>{const a=assuntos.get(n);if(!a.pessoa||a.id&&ids.has(a.id))return false;ids.add(a.id);return true}),grupo=gente.filter(tem).slice(0,3),clubeNome=n=>/corinthians/i.test(n)&&!/arena/i.test(n);
+ const tem=n=>assuntos.get(n)?.fotos.length>0,ids=new Set,gente=nomes.filter(n=>{const a=assuntos.get(n);if(!a.pessoa||a.id&&ids.has(a.id))return false;ids.add(a.id);return true}),grupo=gente.filter(tem).slice(0,3),clubeNome=eClube;
  let lugares=nomes.filter(n=>!assuntos.get(n).pessoa&&tem(n));if(!lugares.length&&reserva){assuntos.set(reserva,await assunto(reserva).catch(()=>({fotos:[]})));if(tem(reserva))lugares=[reserva]}
  let usouGrupo=false;const ja=new Set,foto=async n=>{const todas=assuntos.get(n)?.fotos||[],boas=todas.filter(a=>a.timao||a.local),l=boas.length?boas:todas;for(const a of [...l.filter(a=>!ja.has(a.id)),...l.filter(a=>ja.has(a.id))].slice(0,6))try{const f=await pega(a);ja.add(a.id);return f}catch{}return null};
  const monta=async l=>({partes:await Promise.all(l.map(async nome=>({nome,foto:await foto(nome)})))});

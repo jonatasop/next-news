@@ -32,7 +32,7 @@ jobs:
         run: |
           git config user.name "Next News"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/noticias.json site/avisos.json site/canais.json
+          git add site/noticias.json site/avisos.json site/canais.json site/pesquisa.json
           git diff --cached --quiet || (git commit -m "Atualiza noticias" && git pull --rebase -X theirs && git push)
       - uses: actions/upload-pages-artifact@v3
         with:
