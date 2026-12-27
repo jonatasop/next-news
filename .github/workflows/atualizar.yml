@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/**", "atualizar.py", ".github/workflows/atualizar.yml"]
+    paths: ["site/**", "atualizar.py", "jogadores.py", ".github/workflows/atualizar.yml"]
 permissions:
   contents: write
   pages: write
@@ -28,11 +28,14 @@ jobs:
           python3 atualizar.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      - name: Jogadores
+        continue-on-error: true # se a base estiver fora do ar, as notícias seguem
+        run: timeout 420 python3 jogadores.py
       - name: Guardar
         run: |
           git config user.name "Next News"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/noticias.json site/avisos.json site/canais.json
+          git add site
           git diff --cached --quiet || (git commit -m "Atualiza noticias" && git pull --rebase -X theirs && git push)
       - uses: actions/upload-pages-artifact@v3
         with:
