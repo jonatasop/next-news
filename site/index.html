@@ -18,6 +18,7 @@ button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;min-height:44px;border-radius:6px}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 header :is(.trb,.trp,.mom .b2){color:var(--ink);text-shadow:none}@media(max-width:345px){.seg button{font-size:14px;padding:0 3px}#esp{gap:5px}#e-c{width:46px}}
+#g3{justify-self:start;margin-top:8px;color:var(--ink);text-shadow:none}#jgd{max-height:90dvh;overflow:auto}.jg{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--line)}.jg b{font-size:17px}#bk-g,#bk-r{color:var(--ink);display:inline-flex;align-items:center;min-height:48px;padding:0 18px;margin:0;border-radius:12px;font-weight:700;text-decoration:none;cursor:pointer}#bk-a{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#cfg .row{flex-wrap:wrap;gap:10px}#cfg h3{margin:26px 0 4px;font-size:18px}
 #nv{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;font-size:21px;scroll-margin-top:110px}#nv b:focus{outline:none}
 #novas{position:fixed;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top,0px) + 72px);z-index:4;background:var(--red);color:var(--bg);font-weight:700;padding:0 20px;border-radius:22px;box-shadow:0 3px 14px #0007}
 #lead{padding-block:26px 24px;position:relative}
@@ -152,7 +153,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
   <div id="lead"></div>
  </div></div>
 </header>
-<div id="game" class="band" hidden><div class="in"><span>Próximo jogo</span><b id="g1"></b><span id="g2"></span></div></div>
+<div id="game" class="band" hidden><div class="in"><span>Próximo jogo</span><b id="g1"></b><span id="g2"></span><button class="b2" id="g3">Ver todos os jogos</button></div></div>
 <div id="msg" class="band" role="status" hidden><div class="in" id="msgt"></div></div>
 <nav class="band" id="nav"><div class="in chips" id="chips"></div></nav>
 <main class="band" id="feed"><div class="in">
@@ -217,6 +218,7 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
 <dialog id="jod" aria-labelledby="jo-n"><div class="joc"><span id="jo-i"></span><div><h2 id="jo-n"></h2><p class="m" id="jo-s"></p></div></div><div class="jov"><div><span>Valor de mercado</span><b id="jo-v"></b></div><div><span>Nota de promessa</span><b id="jo-t"></b></div></div>
  <div class="row"><button class="b1" id="jo-k"></button><button class="b2" id="jo-f">Fechar</button></div><p id="jo-m" role="status"></p><div id="jo-c"></div></dialog>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sil" viewBox="0 0 64 64"><circle cx="32" cy="23" r="12"/><path d="M8 64c0-16 10-25 24-25s24 9 24 25z"/></symbol></svg>
+<dialog id="jgd" aria-labelledby="jg-t"><h2 id="jg-t" tabindex="-1" style="outline:none">Jogos do Corinthians</h2><p class="m">Datas da FPF e da CBF. O robô completa os horários quando saem nas notícias. Podem mudar.</p><div id="jg-l"></div><div class="row"><button class="b1" id="jg-f">Fechar</button></div></dialog>
 <dialog id="esd" aria-labelledby="est1"><h2 id="est1">Aba Esportes</h2><p>Marque o que você quer ver.</p><div id="es-l"></div>
  <label for="es-p">Só notícias com estas palavras (opcional)</label><input id="es-p" type="text" maxlength="200" placeholder="Ex.: Lakers, João Fonseca, Flamengo"><p class="m" style="margin-top:6px">Separe por vírgula. Deixe vazio para ver tudo.</p>
  <label for="es-x">Esconder notícias com estas palavras (opcional)</label><input id="es-x" type="text" maxlength="200" placeholder="Ex.: Palmeiras"><div class="row" style="margin-top:18px"><button class="b1" id="es-f">Pronto</button></div></dialog>
@@ -225,6 +227,8 @@ fieldset{border:0;border-top:1px solid var(--line);padding:12px 0 6px;margin:8px
  <p class="m" id="dn"></p><p class="m">Vale para todas as abas e para as salvas. As mais antigas somem da tela sozinhas.</p>
  <label for="luz">Modo</label><select id="luz"><option value="claro">Claro</option><option value="escuro">Escuro</option><option value="auto">Igual ao celular</option></select><p class="m" id="luz-n" hidden>O tema com turquesa já é sempre escuro.</p>
  <label for="tema">Cores do app</label><select id="tema"><option value="azul">Dois tons de azul</option><option value="turquesa">Escuro com turquesa</option><option value="original">Originais: uma cor para cada aba</option></select>
+ <h3>Cópia de segurança</h3><p class="m">Guarda roteiros, notícias salvas, compilado e ajustes num arquivo. As chaves do Gemini e do YouTube não entram, por segurança.</p>
+ <div class="row"><a class="b2 est" id="bk-g" target="_blank" rel="noopener">Guardar cópia</a><label class="b2" id="bk-r" for="bk-a">Recuperar cópia</label><input id="bk-a" type="file" accept=".json,application/json,text/plain,application/octet-stream"></div><p id="bk-m" role="status"></p>
  <div class="row"><button class="b1" id="c-ok">Pronto</button></div></dialog>
 <dialog id="av" aria-labelledby="at"><h2 id="at">Notificações</h2><p id="ai"></p>
  <label class="lig"><span>Receber notificações</span><input type="checkbox" id="a-on"></label>
@@ -309,7 +313,7 @@ const pintar=()=>{const r=document.documentElement.dataset;r.tema=tema;r.theme=e
 noite.addEventListener('change',pintar);$('luz').onchange=()=>{luz=$('luz').value;put('luz',luz);pintar();drawVid()};$('tema').onchange=()=>{tema=$('tema').value;put('tema',tema);pintar()};
 $('dias').append(...DIAS.map(d=>{const o=el('option','',d>1?`${d} dias`:'1 dia');o.value=d;return o}));
 const contaDias=()=>{$('dn').textContent=loaded?todas.length===1?'1 notícia aparece com esse prazo.':`${todas.length} notícias aparecem com esse prazo.`:''};
-$('eng').onclick=()=>{$('dias').value=dias;contaDias();$('cfg').showModal()};$('c-ok').onclick=()=>$('cfg').close();$('cfg').onclick=e=>{if(e.target===$('cfg'))$('cfg').close()};
+$('eng').onclick=()=>{preparaBk();$('dias').value=dias;contaDias();$('cfg').showModal()};$('c-ok').onclick=()=>$('cfg').close();$('cfg').onclick=e=>{if(e.target===$('cfg'))$('cfg').close()};
 $('dias').onchange=()=>{dias=+$('dias').value;put('dias',dias);limite=25;filtrar();descartar();contaDias();draw();drawVid()};
 function descartar(){
  let a=0,b=0;for(const i in salvas)if(!ate(salvas[i],MAX)){delete salvas[i];a++}for(const i in picks)if(picks[i].quando&&!recente(picks[i])){delete picks[i];b++}
@@ -435,6 +439,18 @@ async function escrever(chave,grupo,curto,k){
  guardarRoteiro(j,{k,formato:curto?'9:16':'16:9',comeco,titulo:ns[0].titulo,area:ns[0].area,fontes:ns.map(({fonte,url})=>({fonte,url})),cenas:cenasDe(j)});
  for(const [id] of grupo)delete picks[id];put('escolhidas',picks);drawVid();return 0}
 const cenasDe=j=>j.cenas.map(c=>({tela:String(c.tela||''),fala:String(c.fala||''),...(Array.isArray(c.fotos)?{fotos:c.fotos.map(x=>String(x).slice(0,80)).slice(0,3)}:{}),...(c.num?{num:String(c.num).slice(0,80)}:{})}));
+// cópia de segurança: abre no navegador, porque o app não consegue baixar arquivo por dentro
+const DO_BK=['roteiros','salvas','compilado','escolhidas','esportes','promessas2','avisos','dias','tema','luz','area'];
+async function preparaBk(){const a=$('bk-g');a.removeAttribute('href');a.style.opacity=.5;$('bk-m').textContent='';try{const d={app:'Next News',versao:1,quando:new Date().toISOString(),dados:{}};for(const k of DO_BK){const v=localStorage.getItem(k);if(v!==null)d.dados[k]=v}
+ const f=async()=>{const b=new Uint8Array(await new Response(new Blob([JSON.stringify(d)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let t='';for(let i=0;i<b.length;i+=8192)t+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+ let h=await f();if(h.length>3e5){delete d.dados.salvas;h=await f();$('bk-m').textContent='São muitas notícias salvas: elas ficam fora da cópia. Os roteiros entram.'}if(h.length>3e5){$('bk-m').textContent='Há roteiros demais para uma cópia só. Apague os antigos e tente de novo.';return}
+ const u=new URL('copia.html',location.href);u.hash=h;a.href=window.NextNewsApp?u.href.replace(/^https:/,'http:'):u.href;a.style.opacity=1}catch{$('bk-m').textContent='Este celular não conseguiu preparar a cópia.'}}
+$('bk-a').onchange=async()=>{const f=$('bk-a').files[0];$('bk-a').value='';if(!f)return;const diz=t=>$('bk-m').textContent=t;try{if(f.size>2e7)throw 0;const d=JSON.parse(await f.text());if(d.app!=='Next News'||!d.dados)throw 0;const v=k=>{try{return JSON.parse(d.dados[k])}catch{return null}};
+  // junta em vez de trocar: nada do que já está no celular se perde
+  const r=v('roteiros'),ids=new Set(proj.map(p=>p.id)),novos=(Array.isArray(r)?r:[]).filter(p=>p&&p.id&&Array.isArray(p.cenas)&&!ids.has(p.id)&&p.cenas.every(c=>c&&typeof c==='object')),s=v('salvas'),ns=Object.entries(s&&typeof s==='object'?s:{}).filter(([k,n])=>n&&n.titulo&&/^https:\/\//.test(n.url||'')&&!salvas[k]);
+  if(!put('roteiros',[...proj,...novos])||!put('salvas',{...salvas,...Object.fromEntries(ns)}))return diz('A memória do app está cheia. Apague roteiros antigos e tente de novo.');
+  if(!comp.some(c=>c.url||c.oque)&&Array.isArray(v('compilado')))put('compilado',v('compilado'));for(const k of ['esportes','promessas2','avisos','dias','tema','luz'])if(localStorage.getItem(k)===null&&typeof d.dados[k]==='string'&&v(k)!==null)localStorage.setItem(k,d.dados[k]);
+  diz(`Recuperado: ${novos.length} ${novos.length===1?'roteiro':'roteiros'} e ${ns.length} ${ns.length===1?'notícia salva':'notícias salvas'}. Reabrindo o app…`);setTimeout(()=>location.reload(),1800)}catch{diz('Esse arquivo não é uma cópia do Next News.')}};
 const alertaCheio=()=>setTimeout(()=>$('vmsg').textContent='A memória do app está cheia: este roteiro some quando você fechar. Copie o texto agora e apague roteiros antigos.',50);
 function guardarRoteiro(j,o){
  const p={id:Date.now().toString(36)+o.k,formato:o.formato,tempo:Date.now()-o.comeco,titulo:String(j.titulo||o.titulo),area:o.area,...(j.time?{time:String(j.time).slice(0,60)}:{}),...(o.numeros?{numeros:o.numeros}:{}),capa:String(j.capa||''),buscas:(Array.isArray(j.buscas)?j.buscas:[]).map(String).slice(0,4),cenas:o.cenas,descricao:String(j.descricao||''),hashtags:(Array.isArray(j.hashtags)?j.hashtags:[]).map(String),fontes:o.fontes};
@@ -749,7 +765,10 @@ carregar();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-velho>3e4)carregar()});
 addEventListener('online',carregar);
 setInterval(()=>{if(!document.hidden&&(erro||Date.now()-velho>3e5))carregar()},3e4);
-fetch('jogo.json',{cache:'no-store'}).then(r=>r.json()).then(j=>{const w=new Date(j.quando);if(!(+w>Date.now()-72e5))return;jogo=true;$('game').hidden=area!=='corinthians';$('g1').textContent=j.jogo;$('g2').textContent=`${w.toLocaleDateString('pt-BR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'})}, ${hour(w)} · ${j.local} · ${j.torneio}`}).catch(()=>{});
+// tabela do Corinthians: mostra o próximo jogo e, ao tocar, a lista
+const quandoJ=(j,longo)=>{const d=x=>new Date(x+'T12:00-03:00').toLocaleDateString('pt-BR',{timeZone:TZ,...(longo?{weekday:'long',day:'numeric',month:'long'}:{weekday:'short',day:'2-digit',month:'2-digit'})}).replace('.','');return j.de===j.ate?`${d(j.de)}${j.hora?`, ${j.hora}`:', horário a definir'}`:`${j.de.split('-').reverse().slice(0,2).join('/')} a ${j.ate.split('-').reverse().slice(0,2).join('/')}, dia a definir`};
+fetch('jogos.json',{cache:'no-cache'}).then(r=>r.json()).then(l=>{const f=l.filter(j=>+new Date(`${j.ate}T${j.hora||'23:59'}-03:00`)>Date.now()-(j.hora?72e5:0));if(!f.length)return;const j=f[0],det=j=>[j.torneio,j.rodada?`${j.rodada}ª rodada`:'',j.local].filter(Boolean).join(' · ');jogo=true;$('game').hidden=area!=='corinthians';$('g1').textContent=j.jogo;$('g2').textContent=`${quandoJ(j,true)} · ${det(j)}`;
+ $('g3').onclick=()=>{$('jg-l').replaceChildren(...f.map(j=>{const d=el('div','jg');d.append(el('b','',j.jogo),el('span','',quandoJ(j)),el('span','m',det(j)));return d}));$('jgd').showModal();$('jg-t').focus();$('jgd').scrollTop=0}}).catch(()=>{});$('jg-f').onclick=()=>$('jgd').close();
 navigator.serviceWorker?.register('sw.js').catch(()=>{});
 }
 </script>
