@@ -249,6 +249,110 @@ def ler_pagina(html, pau=False):
     return {"tabela": tabela, "chave": lista, "res": res}
 
 
+# ---- Brasileirão dos anos anteriores: não muda mais, então cada ano é lido uma vez só ----
+VERSAO, PRIMEIRO = 1, 1959
+PALAVRAS = [(r"(?:final|overall|aggregate|general) (?:standings|table|classification|ranking)|^standings$", "Classificação final"), (r"league table|^table$|^classification$", "Classificação"),
+            (r"repechage|repecharge|play-?\s?out", "Repescagem"), (r"(first|1st) (?:phase|stage|round)", "1ª fase"), (r"(second|2nd) (?:phase|stage|round)", "2ª fase"),
+            (r"(third|3rd) (?:phase|stage|round)", "3ª fase"), (r"(fourth|4th) (?:phase|stage|round)", "4ª fase"), (r"(fifth|5th) (?:phase|stage|round)", "5ª fase"), (r"preliminar", "Fase preliminar"),
+            (r"relegation", "Contra o rebaixamento"), (r"final (?:phase|stage|round|group)", "Fase final"), (r"group stage|group phase", "Fase de grupos"), (r"knock-?\s?out", "Mata-mata"),
+            (r"third.place|3rd place", "Disputa do 3º lugar")] + FASES
+GRUPO = re.compile(r"\b(?:group|grupo)\s+([A-Z]{1,2}|\d{1,2})\b", re.I)
+
+
+def traduz(trilha):
+    """Nome da fase em português, a partir dos títulos da página (do maior para o menor)."""
+    fase = grupo = turno = ""
+    for t in trilha:
+        fase = next((n for er, n in PALAVRAS if re.search(er, t, re.I)), fase)
+        if g := GRUPO.search(t):
+            grupo = f"Grupo {g[1].upper()}"
+        if m := re.search(r"^(first|second|1st|2nd) (?:turn|leg|half)", t, re.I):
+            turno = "1º turno" if m[1].lower() in ("first", "1st") else "2º turno"
+        if m := re.search(r"\b(blue|white|green|yellow|red) (?:module|group)|m[oó]dulo (azul|branco|verde|amarelo)", t, re.I):
+            grupo = "Módulo " + ({"blue": "Azul", "white": "Branco", "green": "Verde", "yellow": "Amarelo", "red": "Vermelho"}.get((m[1] or "").lower()) or (m[2] or "").title())
+    return " · ".join(x for x in (fase, turno, grupo) if x)
+
+
+def ler_historico(html):
+    p = Leitor(); p.feed(html); p.close()
+    trilha, tabelas, chave, res, campeao, soltos = {}, [], {}, [], "", {}
+    for tipo, x in p.saida:
+        if tipo == "h":
+            trilha = {k: v for k, v in trilha.items() if k < x[0]}; trilha[x[0]] = x[1]
+            continue
+        if not campeao:
+            for l in x["linhas"][:14]:
+                if len(l) == 2 and re.fullmatch(r"champions?", limpa(l[0]["x"]), re.I):
+                    campeao = time_(re.split(r"\s*\(|\s+\d+(?:st|nd|rd|th)\b", limpa(l[1]["x"]))[0])
+        nome = traduz([trilha[k] for k in sorted(trilha)])
+        if c := classificacao(x, False):
+            tabelas.append([nome, c[0]]); res += c[1]
+        elif (q := quadro(x, False)) is not None:
+            res += q
+        elif (c := confrontos(x, False)) is not None:
+            chave.setdefault(nome or "Mata-mata", []).extend(c)
+        elif j := jogo_solto(x, False):
+            soltos.setdefault(nome or "Mata-mata", []).append(j)
+    for f, js in soltos.items():
+        if f not in chave:
+            chave[f] = js
+    ch = []
+    for f, cs in chave.items():
+        cs = [{k: v for k, v in c.items() if v is not None} for c in cs if definido(c["a"]) and definido(c["b"])]
+        if cs:
+            ch.append({"fase": f, "confrontos": cs})
+    vistos = {f"{a} x {b}": {"jogo": f"{a} x {b}", "placar": pl} for a, b, pl in res if "Corinthians" in (a, b)}
+    return {"campeao": campeao, "tabelas": [{"titulo": n, "linhas": [[l[k] for k in ("pos", "time", "pts", "j", "v", "e", "d", "sg")] for l in ls]} for n, ls in tabelas],
+            "chave": ch, "jogos": [*vistos.values()]}
+
+
+def titulos(ano):
+    b = f"{ano} Campeonato Brasileiro Série A"
+    if ano < 1971:
+        return [f"{b} (Torneio Roberto Gomes Pedrosa)", f"{b} (Taça Brasil)", f"{ano} Torneio Roberto Gomes Pedrosa", f"{ano} Taça Brasil", b]
+    return [b, "Copa João Havelange"] if ano == 2000 else [b, f"{ano} Campeonato Brasileiro"]
+
+
+def historico(limite=200):
+    arq, inicio = ARQ.with_name("historico.json"), time.time()
+    h = json.loads(arq.read_text("utf-8")) if arq.exists() else {}
+    if h.get("v") != VERSAO:
+        h = {"v": VERSAO, "anos": {}, "falta": {}}
+    hoje = HOJE.strftime("%Y-%m-%d")
+    # ano que falhou só é tentado de novo uma semana depois
+    fila = [a for a in range(int(min(TEMPORADAS)) - 1, PRIMEIRO - 1, -1) if str(a) not in h["anos"] and h["falta"].get(str(a), "") < (HOJE - timedelta(days=7)).strftime("%Y-%m-%d")]
+    for ano in fila:
+        if time.time() - inicio > limite:
+            break
+        eds, vistos = [], set()
+        for t in titulos(ano) + (["2008 Campeonato Brasileiro Série B"] if ano == 2008 else []):
+            if eds and ano >= 1971 and "Série B" not in t:
+                continue
+            try:
+                e = ler_historico(baixar(t))
+            except LookupError:
+                continue
+            except Exception as x:
+                print(f"{ano} {t}: {type(x).__name__} {x}"); continue
+            finally:
+                time.sleep(.7)
+            sinal = json.dumps([e["tabelas"], e["chave"]])
+            if sinal in vistos or not (e["tabelas"] or e["chave"]):
+                continue
+            vistos.add(sinal)
+            e["nome"] = "Série B" if "Série B" in t else "Torneio Roberto Gomes Pedrosa" if "Roberto" in t else "Taça Brasil" if "Taça" in t else "Copa João Havelange" if ano == 2000 else ""
+            e["fonte"] = "https://en.wikipedia.org/wiki/" + urllib.parse.quote(t.replace(" ", "_"))
+            eds.append(e)
+        if eds:
+            h["anos"][str(ano)] = eds; h["falta"].pop(str(ano), None)
+            for e in eds:
+                print(f"{ano} {e['nome']}: campeão {e['campeao'] or '?'}; tabelas {[(t['titulo'], len(t['linhas'])) for t in e['tabelas']]}; mata-mata {[(f['fase'], len(f['confrontos'])) for f in e['chave']]}; jogos {len(e['jogos'])}")
+        else:
+            h["falta"][str(ano)] = hoje; print(f"{ano}: nada encontrado")
+    if fila:
+        arq.write_text(json.dumps(h, ensure_ascii=False, separators=(",", ":")), "utf-8")
+
+
 def baixar(titulo):
     q = urllib.parse.urlencode({"action": "parse", "page": titulo, "prop": "text", "format": "json", "formatversion": 2, "redirects": 1, "maxlag": 5})
     r = urllib.request.Request("https://en.wikipedia.org/w/api.php?" + q, headers={"User-Agent": "NextNews/1.0 (https://github.com/jonatasop/next-news)"})
@@ -339,3 +443,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+    historico()

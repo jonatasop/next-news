@@ -33,7 +33,7 @@ jobs:
         run: timeout 420 python3 jogadores.py
       - name: Campeonatos
         continue-on-error: true
-        run: timeout 240 python3 torneios.py
+        run: timeout 360 python3 torneios.py
       - name: Guardar
         run: |
           git config user.name "Next News"
