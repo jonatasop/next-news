@@ -21,8 +21,6 @@ FEEDS = [
     ("corinthians", "Gazeta Esportiva", "https://www.gazetaesportiva.com/times/corinthians/feed/", "corinthians", "Brasil"),
     ("corinthians", "Central do Timão", "https://www.centraldotimao.com.br/feed/", "", "Brasil"),
     ("corinthians", "Jogada10", "https://jogada10.com.br/feed/", "corinthians", "Brasil"),
-    ("corinthians", "Lance!", "https://www.lance.com.br/rss/corinthians.xml", "corinthians", "Brasil"),
-    ("corinthians", "Itatiaia", "https://www.itatiaia.com.br/corinthians/rss", "corinthians", "Brasil"),
     ("corinthians", "The Guardian", "https://www.theguardian.com/football/corinthians/rss", "corinthians", "Reino Unido"),
     ("corinthians", "Diario AS", "https://feeds.as.com/mrss-s/pages/as/site/as.com/section/futbol/portada/", "corinthians", "Espanha"),
     ("corinthians", "Olé", "https://www.ole.com.ar/rss/futbol-internacional/", "corinthians", "Argentina"),
