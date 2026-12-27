@@ -26,7 +26,7 @@ figure{margin:0}figure canvas{width:100%;display:block;border-radius:12px;backgr
 <section id="tudo">
 <p id="auto" role="status">Procurando as fotos do roteiro…</p>
 <p class="m">São fotos reais com licença livre, do Wikimedia Commons. Confira se é mesmo a pessoa, porque a foto pode ser antiga ou de outro time.</p>
-<p class="m" id="dica" hidden></p><p class="m">Versão 6 das fotos</p>
+<p class="m" id="dica" hidden></p><p class="m">Versão 7 das fotos</p>
 <h2>Capa e cenas</h2>
 <label for="capa" class="m">Texto da capa</label><input type="text" id="capa" maxlength="60">
 <label class="lig"><span>Escrever o texto também nas cenas</span><input type="checkbox" id="txt"></label>
@@ -57,7 +57,8 @@ const repete=i=>escolha.slice(0,i).filter(e=>e?.partes?.some(p=>p.foto&&p.foto.i
 function linhas(g,t,max){const o=[];let l='';for(const w of t.split(/\s+/)){const n=l?l+' '+w:w;if(g.measureText(n).width>max&&l){o.push(l);l=w}else l=n}if(l)o.push(l);return o}
 function fundo(g){g.fillStyle=COR[0];g.fillRect(0,0,W,H);g.save();g.globalAlpha=.1;g.fillStyle=COR[1];for(let i=-2;i<9;i++){g.beginPath();const x=i*W/5;g.moveTo(x,H);g.lineTo(x+W/11,H);g.lineTo(x+W/11+H*.35,0);g.lineTo(x+H*.35,0);g.fill()}g.restore()}
 function nomeGrande(g,t,w,h,alt){let s=w*.17,l;for(;;s*=.94){g.font=`900 ${s}px Archivo,Arial`;l=linhas(g,t.toUpperCase(),w*.84);if(l.every(x=>g.measureText(x).width<=w*.84)&&l.length*s<h*.6||s<24)break}
- g.textBaseline='top';g.textAlign='center';g.fillStyle=COR[1];l.forEach((x,j)=>g.fillText(x,w/2,h*alt-l.length*s*.53+j*s*1.06));g.textAlign='left'}
+ const rz=Math.min(w,h)*.13,cx=w/2,cy=h*alt-l.length*s*.53-rz*2.7;g.fillStyle=COR[1];if(cy>rz*1.3){g.globalAlpha=.9;g.beginPath();g.arc(cx,cy,rz*.62,0,7);g.fill();g.beginPath();g.ellipse(cx,cy+rz*2.05,rz*1.25,rz*1.25,0,Math.PI,0);g.fill();g.globalAlpha=1}
+ g.textBaseline='top';g.textAlign='center';l.forEach((x,j)=>g.fillText(x,w/2,h*alt-l.length*s*.53+j*s*1.06));g.textAlign='left'}
 // cartão para a cena que fala de um site: só o nome escrito, sem imitar o logotipo
 function cartaoFonte(g,nome,t){const m=W*.08,w=W-2*m,h=H*(pe?.44:.64),y=(H-h)/2;g.fillStyle='#f7f5ef';g.fillRect(m,y,w,h);g.fillStyle=COR[1]==='#ffffff'?'#0878a4':COR[1];g.fillRect(m,y,w,H*.012);
  const p=w*.08;g.textBaseline='top';g.fillStyle='#5a606c';g.font=`700 ${W*(pe?.036:.022)}px Archivo,Arial`;g.fillText('SEGUNDO O SITE',m+p,y+h*.1);
