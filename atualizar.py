@@ -29,7 +29,6 @@ FEEDS = [
     ("esportes", "Motorsport", "https://motorsport.uol.com.br/rss/all/news/", "", "Brasil"),
     ("esportes", "Web Vôlei", "https://webvolei.com.br/feed/", "", "Brasil"),
     ("esportes", "Olimpíada Todo Dia", "https://www.olimpiadatododia.com.br/feed/", "", "Brasil"),
-    ("esportes", "Grande Prêmio", "https://www.grandepremio.com.br/feed/", "", "Brasil"),
     ("esportes", "Ag. Fight", "https://agfight.com/feed/", "", "Brasil"),
     ("esportes", "BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml", "", "Reino Unido"),
     ("anime", "JBox", "https://www.jbox.com.br/feed/", "", "Brasil"),
@@ -91,7 +90,6 @@ CANAIS = [
     ("EvelynRegly", "Vaca Cast (Evelyn Regly)", "evelyn", "Brasil", "Podcast"),
     ("Luquet4", "Luquet4", "luquet", "Brasil", "Games"),
     ("alanzoka", "alanzoka", "alanzoka", "Brasil", "Games"),
-    ("cellbits", "Cellbit", "cellbit", "Brasil", "Games"),
     ("Podpah", "Podpah", "podpah", "Brasil", "Podcast"),
     ("FlowPodcast", "Flow Podcast", "flow", "Brasil", "Podcast"),
     ("MrBeast", "MrBeast", "mrbeast", "América do Norte", "Vida real"),
@@ -430,7 +428,8 @@ def main():
     # arquivo pequeno só para os avisos do celular: gasta menos dados e bateria
     corte = (AGORA - timedelta(days=2)).strftime("%Y-%m-%dT%H:%M")
     campos = ("id", "area", "titulo", "resumo", "url", "fonte", "tema", "peso", "ia")
-    avisos = [{c: n[c] for c in campos} for n in lista if n["quando"] > corte][:120]
+    # cota por aba: uma aba movimentada não pode tirar as outras dos avisos
+    avisos = [{c: n[c] for c in campos} for area in AREAS for n in [x for x in lista if x["area"] == area and x["quando"] > corte][:60]]
     ARQ.with_name("avisos.json").write_text(json.dumps({"noticias": avisos}, ensure_ascii=False, separators=(",", ":")), "utf-8")
     arq_ids.write_text(json.dumps(IDS, indent=1), "utf-8")
     print(f"{novas} novas, {len(lista)} no total, {sum(n['ia'] for n in lista)} resumidas")

@@ -17,6 +17,7 @@ h1{font-size:20px;font-weight:800;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;min-height:44px;border-radius:6px}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
+header :is(.trb,.trp,.mom .b2){color:var(--ink);text-shadow:none}@media(max-width:345px){.seg button{font-size:14px;padding:0 3px}#esp{gap:5px}#e-c{width:46px}}
 #nv{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;font-size:21px;scroll-margin-top:110px}#nv b:focus{outline:none}
 #novas{position:fixed;left:50%;translate:-50% 0;top:calc(env(safe-area-inset-top,0px) + 72px);z-index:4;background:var(--red);color:var(--bg);font-weight:700;padding:0 20px;border-radius:22px;box-shadow:0 3px 14px #0007}
 #lead{padding-block:26px 24px;position:relative}
@@ -252,7 +253,9 @@ const day=d=>d.toLocaleDateString('en-CA',{timeZone:TZ});
 const hour=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
 const dayName=k=>{const n=new Date,t=day(n),y=day(new Date(+n-864e5));if(k===t)return'Hoje';if(k===y)return'Ontem';return new Date(k+'T12:00:00-03:00').toLocaleDateString('pt-BR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'})};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},put=(k,v)=>{const t=JSON.stringify(v);try{localStorage.setItem(k,t);return true}catch{
+ // memória cheia: apaga o que o app consegue buscar de novo e tenta outra vez, para não perder roteiro nem notícia salva
+ try{for(const x of ['fotosj','momentos','trailers','temporadas'])if(x!==k)localStorage.removeItem(x);localStorage.setItem(k,t);return true}catch{return false}}};
 let picks=get('escolhidas',{}),proj=get('roteiros',[]);
 const pic=n=>{if(!/^https:\/\//.test(n.imagem||''))return null;const i=el('img','ph');i.alt='';i.loading='lazy';i.decoding='async';i.referrerPolicy='no-referrer';i.onerror=()=>i.remove();i.onload=()=>{const r=i.naturalWidth/i.naturalHeight;if(r<1.45||r>2.1)i.classList.add('toda')};i.src=n.imagem;return i};
 const pick=n=>{const nova=!picks[n.id];if(picks[n.id])delete picks[n.id];else if(Object.keys(picks).length>=5)return say('Escolha até 5 notícias por vez.');else picks[n.id]={quando:n.quando,area:n.area,titulo:n.titulo,resumo:n.resumo,fonte:n.fonte,url:n.url};put('escolhidas',picks);const k=Object.keys(picks).length;say('');draw();drawVid();if(!nova)return;
@@ -264,7 +267,7 @@ const link=n=>{const a=el('a','',n.titulo);if(/^https:\/\//.test(n.url)){a.href=
 const vistas=v=>(v>=1e6?(v/1e6).toFixed(1).replace('.',',').replace(',0','')+' mi':v>=1e3?Math.round(v/1e3)+' mil':v)+' views';
 const meta=(n,full)=>{const p=el('p','m');p.append(el('b','',n.fonte));const d=new Date(n.quando);const parts=[];if(n.pais&&n.pais!=='Brasil'&&n.area!=='youtubers')parts.push(n.pais);if(full)parts.push(dayName(day(d)).toLowerCase());if(!n.semHora)parts.push(hour(d));if(n.area==='youtubers')parts.unshift(...[n.conteudo,n.regiao].filter(x=>x&&!/^Outr/.test(x)),...(n.dur?[relogio3(n.dur)]:[]),...(n.short?['Short']:[]),...(n.views?[vistas(n.views)]:[]));p.append(parts.length?' · '+parts.join(' · '):'');return p};
 const say=t=>{$('msg').hidden=!t;$('msgt').textContent=t||''};
-const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;try{localStorage.setItem('salvas',JSON.stringify(salvas))}catch{say('Não consegui salvar neste aparelho.')}draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v);if(!n.video)w.append(c);return w};
+const acts=n=>{const v=el('button','sv');v.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-5-6 5z"/></svg>';v.setAttribute('aria-label','Salvar notícia');v.setAttribute('aria-pressed',!!salvas[n.id]);v.onclick=()=>{if(salvas[n.id])delete salvas[n.id];else salvas[n.id]=n;if(!put('salvas',salvas))say('Não consegui salvar neste aparelho.');draw()};const c=el('button','sv'+(picks[n.id]?' on':''));c.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 6h12v12H3zM15 11l6-4v10l-6-4z"/></svg>';c.setAttribute('aria-label','Usar em vídeo');c.setAttribute('aria-pressed',!!picks[n.id]);c.onclick=()=>pick(n);const w=el('div','act');w.append(v);if(!n.video)w.append(c);return w};
 const momBt=n=>{const d=el('div','mom'),b=el('button','b1','Achar momentos');b.onclick=()=>momentos(n);const ok=n.cc||!n.busca&&liberado(n.fonte);d.append(b,el('span',ok?'ok':'m',n.cc?'Livre para reusar, com crédito':ok?'Tem regra de cortes':n.busca?'Precisa de autorização':'Sem liberação de cortes'));return d};
 // filtros da aba YouTubers: só aparecem as opções que têm alguma notícia ou criador
 const fy={regiao:'',conteudo:'',ordem:'',lib:'',tam:'v'};
@@ -351,8 +354,8 @@ const abrir=a=>{area=a;soNovas=null;tab='Tudo';limite=25;try{localStorage.setIte
  $('q').placeholder={corinthians:'Buscar jogador, assunto ou site',esportes:'Buscar time, atleta ou site',anime:'Buscar anime, mangá ou site',games:'Buscar jogo, console ou site',youtubers:'Buscar criador ou vídeo'}[a];
  document.querySelectorAll('#areas button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));
  $('chips').replaceChildren(...['Tudo',...(a==='youtubers'?['Liberados']:[]),...TEMAS[a].filter(t=>a!=='esportes'||!esp.fora.includes(t)),...(a==='youtubers'?[]:['Exterior'])].map(t=>{const b=el('button','',t);b.onclick=()=>{soNovas=null;tab=t;limite=25;draw()};return b}));$('chips').scrollLeft=0;draw()};
-document.querySelectorAll('#areas button').forEach(b=>b.onclick=()=>{if(espera)mostrar(espera);abrir(b.dataset.a)});
-const subE=v=>{document.documentElement.dataset.sub=v;soNovas=null;tab='Tudo';limite=25;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.s===v);if(v==='jog')abreOl();else $('jod').open&&$('jod').close();draw()};
+document.querySelectorAll('#areas button').forEach(b=>b.onclick=()=>{if(espera)mostrar(espera);abrir(b.dataset.a);acertaH()});
+const subE=v=>{document.documentElement.dataset.sub=v;soNovas=null;tab='Tudo';limite=25;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.s===v);if(v==='jog')abreOl();else $('jod').open&&$('jod').close();draw();acertaH()};
 for(const b of document.querySelectorAll('.seg button')){b.setAttribute('aria-pressed',!b.dataset.s);b.onclick=()=>subE(b.dataset.s)}
 $('e-c').onclick=()=>{$('es-p').value=esp.palavras;$('es-x').value=esp.esconder;$('es-l').replaceChildren(...TEMAS.esportes.map(t=>{const l=el('label','lig'),i=el('input');i.type='checkbox';i.checked=!esp.fora.includes(t);i.onchange=()=>esp.fora=i.checked?esp.fora.filter(x=>x!==t):[...esp.fora,t];l.append(el('span','',t),i);return l}));$('esd').showModal()};
 const salvaE=()=>{esp.palavras=$('es-p').value.trim();esp.esconder=$('es-x').value.trim();put('esportes',esp);abrir('esportes')};$('es-f').onclick=()=>{salvaE();$('esd').close()};$('esd').onclose=salvaE;
@@ -377,7 +380,7 @@ document.querySelectorAll('[name=q]').forEach(i=>i.onchange=()=>{av.soImportante
 $('a-pal').onchange=()=>{av.palavras=$('a-pal').value.trim();salvaAv()};$('a-sil').onchange=()=>{av.silencio=$('a-sil').checked;salvaAv();drawAv()};
 $('a-de').onchange=()=>{av.de=+$('a-de').value;salvaAv()};$('a-ate').onchange=()=>{av.ate=+$('a-ate').value;salvaAv()};$('a-aj').onclick=()=>app.ajustes();
 new IntersectionObserver(e=>{if(e[0].isIntersecting&&!$('mais').hidden){limite+=25;draw()}},{rootMargin:'600px'}).observe($('mais'));$('mais').onclick=()=>{limite+=25;draw()};
-const secao=v=>{$('novas').hidden=true;const n=v==='n';$('vid').hidden=v!=='v';$('salv').hidden=v!=='s';for(const i of ['feed','nav','lead','esp','areas','pers','sino','eng'])$(i).toggleAttribute('hidden',!n);fundo();$('game').style.display=n?'':'none';for(const b of 'nsv')$('b-'+b).setAttribute('aria-pressed',b===v);if(v==='s')drawSalvas();say('');scrollTo(0,0)};
+const secao=v=>{$('novas').hidden=true;const n=v==='n';$('vid').hidden=v!=='v';$('salv').hidden=v!=='s';for(const i of ['feed','nav','lead','esp','areas','pers','sino','eng'])$(i).toggleAttribute('hidden',!n);fundo();$('game').style.display=n?'':'none';for(const b of 'nsv')$('b-'+b).setAttribute('aria-pressed',b===v);if(v==='s')drawSalvas();say('');scrollTo(0,0);acertaH()};
 for(const b of 'nsv')$('b-'+b).onclick=()=>secao(b);
 const trechoDe=t=>t.sobre?`Durante a fala, mostre o trailer de ${t.ini} a ${t.fim}`:`Depois da fala, entra o trecho de ${t.quem}, de ${t.ini} a ${t.fim}`;
 const texto=p=>p.cenas.map((c,i)=>`Cena ${i+1}${c.tela?`\nNa tela: ${c.tela}`:''}\nNarração: ${c.fala}${c.trecho?`\n${trechoDe(c.trecho)}: ${c.trecho.url}`:''}`).join('\n\n');
@@ -432,9 +435,10 @@ async function escrever(chave,grupo,curto,k){
  guardarRoteiro(j,{k,formato:curto?'9:16':'16:9',comeco,titulo:ns[0].titulo,area:ns[0].area,fontes:ns.map(({fonte,url})=>({fonte,url})),cenas:cenasDe(j)});
  for(const [id] of grupo)delete picks[id];put('escolhidas',picks);drawVid();return 0}
 const cenasDe=j=>j.cenas.map(c=>({tela:String(c.tela||''),fala:String(c.fala||''),...(Array.isArray(c.fotos)?{fotos:c.fotos.map(x=>String(x).slice(0,80)).slice(0,3)}:{}),...(c.num?{num:String(c.num).slice(0,80)}:{})}));
+const alertaCheio=()=>setTimeout(()=>$('vmsg').textContent='A memória do app está cheia: este roteiro some quando você fechar. Copie o texto agora e apague roteiros antigos.',50);
 function guardarRoteiro(j,o){
  const p={id:Date.now().toString(36)+o.k,formato:o.formato,tempo:Date.now()-o.comeco,titulo:String(j.titulo||o.titulo),area:o.area,...(j.time?{time:String(j.time).slice(0,60)}:{}),...(o.numeros?{numeros:o.numeros}:{}),capa:String(j.capa||''),buscas:(Array.isArray(j.buscas)?j.buscas:[]).map(String).slice(0,4),cenas:o.cenas,descricao:String(j.descricao||''),hashtags:(Array.isArray(j.hashtags)?j.hashtags:[]).map(String),fontes:o.fontes};
- proj.unshift(p);put('roteiros',proj);drawVid.novo=p.id}
+ proj.unshift(p);if(!put('roteiros',proj))alertaCheio();drawVid.novo=p.id}
 // os modelos leves respondem em segundos; o maior vive lotado no plano grátis e fica por último
 async function pedir(chave,pedido,espera,campo='cenas',config={}){
  let erro=0,vez=0;const leves=['gemini-3.5-flash-lite','gemini-flash-lite-latest'];
@@ -718,6 +722,13 @@ $('y-mk').onclick=async()=>{const diz=t=>$('y-msg').textContent=t,chave=get('cha
  diz(novos?`${novos} ${novos>1?'trechos novos':'trecho novo'} no compilado, em ${relogio(Date.now()-t0)}. Está na aba Vídeos: confira cada um antes de usar.${erro===429?' Parei antes porque o limite grátis do Gemini acabou.':falhou?` ${falhou} ${falhou>1?'vídeos não abriram':'vídeo não abriu'}.`:''}`:falhou?motivo(erro):'Não achei momento novo e forte no começo desses vídeos.')};
 const relogio3=t=>t>=3600?`${Math.floor(t/3600)}:${String(Math.floor(t/60)%60).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`:relogio(t*1e3);
 drawVid();
+// botão voltar do celular: fecha a janela aberta ou volta para as notícias, em vez de sair do app
+let voltando=false;const algoAberto=()=>!!document.querySelector('dialog[open]')||$('feed').hidden||!!sub();
+const acertaH=()=>{if(voltando)return;const t=!!history.state?.nn;if(algoAberto()){if(!t)history.pushState({nn:1},'')}else if(t){voltando=true;history.back()}};
+{const abre=HTMLDialogElement.prototype.showModal;HTMLDialogElement.prototype.showModal=function(){abre.call(this);acertaH()}}
+document.addEventListener('close',()=>acertaH(),true);
+addEventListener('popstate',()=>{if(voltando){voltando=false;return acertaH()}if(history.state?.nn)return;const d=[...document.querySelectorAll('dialog[open]')].pop();if(d)d.close();else if($('feed').hidden)secao('n');else if(sub())subE('');acertaH()});
+acertaH();
 let velho=0;
 let buscando=false,espera=null,marca='',idsNovas=[];
 const mostrar=d=>{espera=null;$('novas').hidden=true;baixadas=d.noticias;filtrar();for(const n of baixadas)if(salvas[n.id])salvas[n.id]=n;descartar();const a=new Date(d.atualizado);
