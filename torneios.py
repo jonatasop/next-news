@@ -38,6 +38,7 @@ TEMPORADAS = {
         T("Paulistão", "misto", ["2026 Campeonato Paulista"]),
         T("Brasileirão", "pontos", ["2026 Campeonato Brasileiro Série A"]),
         T("Copa do Brasil", "copa", ["2026 Copa do Brasil"]),
+        T("Supercopa", "copa", ["2026 Supercopa do Brasil"]),
         T("Libertadores", "misto", ["2026 Copa Libertadores", "2026 Copa Libertadores group stage", "2026 Copa Libertadores final stages"]),
     ],
 }
