@@ -297,8 +297,6 @@ def ler_historico(html):
             chave.setdefault(nome or "Mata-mata", []).extend(c)
         elif j := jogo_solto(x, False):
             soltos.setdefault(nome or "Mata-mata", []).append(j)
-        elif len(x["linhas"]) > 2 and any("Corinthians" in c["x"] for l in x["linhas"] for c in l) and len(x["linhas"][0]) > 2:
-            print(f"  não entendi: {[*trilha.values()]} {[limpa(c['x'])[:14] for c in x['linhas'][0]][:14]} / {[limpa(c['x'])[:22] for c in x['linhas'][1]][:14]}")
     for f, js in soltos.items():
         if f not in chave:
             chave[f] = js
