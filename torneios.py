@@ -7,7 +7,7 @@ from pathlib import Path
 ARQ = Path(__file__).parent / "site" / "torneios.json"
 HOJE = datetime.now(timezone(timedelta(hours=-3)))
 VAZIAS = {"br", "img", "hr", "input", "link", "meta", "wbr", "col", "source", "area", "base", "embed", "track"}
-CURTO = {"Athletico Paranaense": "Athletico-PR", "Atlético Mineiro": "Atlético-MG", "Atlético Goianiense": "Atlético-GO", "Vasco da Gama": "Vasco",
+CURTO = {"Athletico Paranaense": "Athletico-PR", "Atlético Paranaense": "Atlético-PR", "América de Natal": "América-RN", "Atlético Mineiro": "Atlético-MG", "Atlético Goianiense": "Atlético-GO", "Vasco da Gama": "Vasco",
          "Red Bull Bragantino": "Bragantino", "RB Bragantino": "Bragantino", "Grêmio Novorizontino": "Novorizontino", "América Mineiro": "América-MG",
          "Operário Ferroviário": "Operário-PR", "Sport Recife": "Sport", "Botafogo (SP)": "Botafogo-SP", "Velo Clube Rioclarense": "Velo Clube"}
 FASES = [(r"fifth round|quinta fase", "5ª fase"), (r"knockout round play-?offs|play-?offs", "Playoffs"), (r"round of 16|oitavas", "Oitavas de final"),
@@ -123,7 +123,7 @@ def penaltis(x):
     return [int(m[1]), int(m[2])] if m else None
 
 
-def classificacao(t, pau):
+def classificacao(t, pau, antiga=False):
     """Tabela de pontos. Devolve (linhas, resultados das colunas de confronto, se houver)."""
     for i, cab in enumerate(t["linhas"][:3]):
         n = [limpa(c["x"]).rstrip(".") for c in cab]
@@ -145,7 +145,9 @@ def classificacao(t, pau):
             continue
         linhas.append({"time": time_(x[onde["pos"] + 1], pau), **num}); crus.append(x)
     # confere as contas: linha adulterada ou coluna trocada não entra
-    if len(linhas) < 3 or any(l["j"] != l["v"] + l["e"] + l["d"] or l["sg"] != l["gp"] - l["gc"] for l in linhas):
+    erradas = [l["time"] for l in linhas if l["j"] != l["v"] + l["e"] + l["d"] or l["sg"] != l["gp"] - l["gc"]]
+    # nas edições antigas a própria fonte tem um ou outro número trocado: tolera poucas linhas
+    if len(linhas) < 3 or len(erradas) > (max(1, len(linhas) // 5) if antiga else 0):
         return None
     q, jogos = len(linhas), []
     if all(len(x) >= q + onde["pts"] + 1 for x in crus):
@@ -250,12 +252,14 @@ def ler_pagina(html, pau=False):
 
 
 # ---- Brasileirão dos anos anteriores: não muda mais, então cada ano é lido uma vez só ----
-VERSAO, PRIMEIRO = 1, 1959
+VERSAO, PRIMEIRO = 2, 1959
 PALAVRAS = [(r"(?:final|overall|aggregate|general) (?:standings|table|classification|ranking)|^standings$", "Classificação final"), (r"league table|^table$|^classification$", "Classificação"),
             (r"repechage|repecharge|play-?\s?out", "Repescagem"), (r"(first|1st) (?:phase|stage|round)", "1ª fase"), (r"(second|2nd) (?:phase|stage|round)", "2ª fase"),
             (r"(third|3rd) (?:phase|stage|round)", "3ª fase"), (r"(fourth|4th) (?:phase|stage|round)", "4ª fase"), (r"(fifth|5th) (?:phase|stage|round)", "5ª fase"), (r"preliminar", "Fase preliminar"),
             (r"relegation", "Contra o rebaixamento"), (r"final (?:phase|stage|round|group)", "Fase final"), (r"group stage|group phase", "Fase de grupos"), (r"knock-?\s?out", "Mata-mata"),
             (r"third.place|3rd place", "Disputa do 3º lugar")] + FASES
+# edições sem página própria: só o campeão, conforme a lista do artigo principal da Wikipédia
+SO_CAMPEAO = {1959: "Bahia", 1960: "Palmeiras", 1961: "Santos", 1962: "Santos", 1963: "Santos"}
 GRUPO = re.compile(r"\b(?:group|grupo)\s+([A-Z]{1,2}|\d{1,2})\b", re.I)
 
 
@@ -285,7 +289,7 @@ def ler_historico(html):
                 if len(l) == 2 and re.fullmatch(r"champions?", limpa(l[0]["x"]), re.I):
                     campeao = time_(re.split(r"\s*\(|\s+\d+(?:st|nd|rd|th)\b", limpa(l[1]["x"]))[0])
         nome = traduz([trilha[k] for k in sorted(trilha)])
-        if c := classificacao(x, False):
+        if c := classificacao(x, False, True):
             tabelas.append([nome, c[0]]); res += c[1]
         elif (q := quadro(x, False)) is not None:
             res += q
@@ -293,6 +297,8 @@ def ler_historico(html):
             chave.setdefault(nome or "Mata-mata", []).extend(c)
         elif j := jogo_solto(x, False):
             soltos.setdefault(nome or "Mata-mata", []).append(j)
+        elif len(x["linhas"]) > 2 and any("Corinthians" in c["x"] for l in x["linhas"] for c in l) and len(x["linhas"][0]) > 2:
+            print(f"  não entendi: {[*trilha.values()]} {[limpa(c['x'])[:14] for c in x['linhas'][0]][:14]} / {[limpa(c['x'])[:22] for c in x['linhas'][1]][:14]}")
     for f, js in soltos.items():
         if f not in chave:
             chave[f] = js
@@ -320,7 +326,7 @@ def historico(limite=200):
         h = {"v": VERSAO, "anos": {}, "falta": {}}
     hoje = HOJE.strftime("%Y-%m-%d")
     # ano que falhou só é tentado de novo uma semana depois
-    fila = [a for a in range(int(min(TEMPORADAS)) - 1, PRIMEIRO - 1, -1) if str(a) not in h["anos"] and h["falta"].get(str(a), "") < (HOJE - timedelta(days=7)).strftime("%Y-%m-%d")]
+    fila = [a for a in range(int(min(TEMPORADAS)) - 1, PRIMEIRO - 1, -1) if str(a) not in h["anos"] and (a in SO_CAMPEAO or h["falta"].get(str(a), "") < (HOJE - timedelta(days=7)).strftime("%Y-%m-%d"))]
     for ano in fila:
         if time.time() - inicio > limite:
             break
@@ -343,6 +349,8 @@ def historico(limite=200):
             e["nome"] = "Série B" if "Série B" in t else "Torneio Roberto Gomes Pedrosa" if "Roberto" in t else "Taça Brasil" if "Taça" in t else "Copa João Havelange" if ano == 2000 else ""
             e["fonte"] = "https://en.wikipedia.org/wiki/" + urllib.parse.quote(t.replace(" ", "_"))
             eds.append(e)
+        if not eds and ano in SO_CAMPEAO:
+            eds = [{"campeao": SO_CAMPEAO[ano], "tabelas": [], "chave": [], "jogos": [], "nome": "Taça Brasil", "fonte": "https://en.wikipedia.org/wiki/" + urllib.parse.quote("Campeonato_Brasileiro_Série_A")}]
         if eds:
             h["anos"][str(ano)] = eds; h["falta"].pop(str(ano), None)
             for e in eds:
