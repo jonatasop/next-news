@@ -18,10 +18,14 @@ def T(nome, tipo, paginas, **k):
     return {"nome": nome, "tipo": tipo, "paginas": paginas, **k}
 
 
+REGRA_SP = "Não é pontos corridos nem tem grupos. Cada time faz só 8 jogos, e todos ficam na mesma tabela. Os 8 primeiros vão ao mata-mata: 1º x 8º, 2º x 7º, 3º x 6º e 4º x 5º."
+FAIXAS_SP = [[1, "1º ao 8º: vão às quartas de final"], [9, "9º ao 14º: eliminados"], [15, "15º e 16º: rebaixados"]]
 TEMPORADAS = {
     "2027": [
         T("Paulistão", "misto", ["2027 Campeonato Paulista"], tv="HBO Max passa todos. Record, CazéTV e TNT dividem os principais.",
-          nota="Os 8 primeiros vão às quartas. Os 2 últimos caem.", zonas=[[1, 8, "Quartas de final", "a"], [15, 16, "Rebaixamento", "r"]],
+          regra=REGRA_SP, faixas=FAIXAS_SP, zonas=[[1, 8, "Quartas de final", "a"], [15, 16, "Rebaixamento", "r"]],
+          potes=[["A", "Corinthians, Palmeiras, Santos e São Paulo"], ["B", "Bragantino, Capivariano, Novorizontino e Portuguesa"],
+                 ["C", "Botafogo-SP, Guarani, Mirassol e Primavera"], ["D", "Ferroviária, Juventus, Noroeste e São Bernardo"]],
           fases=[["Quartas de final", ["2027-02-21"]], ["Semifinal", ["2027-02-28"]], ["Final", ["2027-03-07"]]]),
         T("Brasileirão", "pontos", ["2027 Campeonato Brasileiro Série A"], tv="Globo, SporTV, GE TV, Premiere, Record, CazéTV ou Prime Video. O canal de cada jogo sai perto da rodada.",
           zonas=[[1, 4, "Libertadores", "a"], [5, 6, "Pré-Libertadores", "b"], [7, 12, "Sul-Americana", "c"], [17, 20, "Rebaixamento", "r"]]),
@@ -35,7 +39,7 @@ TEMPORADAS = {
                  ["Semifinal", ["2027-10-13", "2027-10-20"]], ["Final", ["2027-11-20"]]]),
     ],
     "2026": [
-        T("Paulistão", "misto", ["2026 Campeonato Paulista"]),
+        T("Paulistão", "misto", ["2026 Campeonato Paulista"], regra=REGRA_SP, faixas=FAIXAS_SP, zonas=[[1, 8, "Quartas de final", "a"], [15, 16, "Rebaixamento", "r"]]),
         T("Brasileirão", "pontos", ["2026 Campeonato Brasileiro Série A"]),
         T("Copa do Brasil", "copa", ["2026 Copa do Brasil"]),
         T("Supercopa", "copa", ["2026 Supercopa do Brasil"]),
