@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/**", "atualizar.py", "jogadores.py", ".github/workflows/atualizar.yml"]
+    paths: ["site/**", "atualizar.py", "jogadores.py", "torneios.py", ".github/workflows/atualizar.yml"]
 permissions:
   contents: write
   pages: write
@@ -31,6 +31,9 @@ jobs:
       - name: Jogadores
         continue-on-error: true # se a base estiver fora do ar, as notícias seguem
         run: timeout 420 python3 jogadores.py
+      - name: Campeonatos
+        continue-on-error: true
+        run: timeout 240 python3 torneios.py
       - name: Guardar
         run: |
           git config user.name "Next News"
