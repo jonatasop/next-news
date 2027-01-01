@@ -1,5 +1,6 @@
 [
 {"torneio": "Paulistão", "rodada": 1, "jogo": "Corinthians x Novorizontino", "de": "2027-01-09", "ate": "2027-01-09", "hora": "16:00", "onde": ["TNT", "HBO Max"]},
+{"torneio": "Paulistão", "rodada": 0, "jogo": "Corinthians x Fúria Novorizontino", "de": "2027-01-09", "ate": "2027-01-09", "hora": "16:00", "fonte": "https://centraldotimao.com.br/noticias/corinthians-inicia-janeiro-com-maratona-de-jogos-no-profissional-base-tende-a-ganhar-mais-espaco/", "local": "Neo Química Arena"},
 {"torneio": "Paulistão", "rodada": 2, "jogo": "Noroeste x Corinthians", "de": "2027-01-14", "ate": "2027-01-14", "hora": "19:30", "onde": ["Record", "CazéTV", "HBO Max"]},
 {"torneio": "Paulistão", "rodada": 3, "jogo": "São Paulo x Corinthians", "de": "2027-01-17", "ate": "2027-01-17", "hora": "20:30", "onde": ["Record", "CazéTV", "HBO Max"]},
 {"torneio": "Paulistão", "rodada": 4, "jogo": "Corinthians x Capivariano", "de": "2027-01-21", "ate": "2027-01-21", "hora": "21:30", "onde": ["TNT", "HBO Max"]},
